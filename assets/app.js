@@ -80,7 +80,7 @@ function renderHeader() {
   const a = p => PAGE === p ? ' class="on"' : '';
   $('top').className = 'top glass';
   $('top').innerHTML =
-    `<nav><a href="players.html"${a('players')} data-i18n="nav.players"></a><a href="raid.html"${a('raid')} data-i18n="nav.raid"></a><a href="tweaks.html"${a('tweaks')} data-i18n="nav.tweaks"></a></nav>` +
+    `<span></span>` +
     `<a class="home${PAGE === 'home' ? ' on' : ''}" href="index.html" aria-label="Home">${HOUSE}</a>` +
     `<div class="right"><a class="dc" target="_blank" rel="noopener" href="${CONFIG.discord}" aria-label="Discord">${DISCORD}</a>` +
     `<div class="lang"><button data-lang="ru">RU</button><button data-lang="en">EN</button></div></div>`;
