@@ -76,3 +76,6 @@ footer{margin-top:40px;padding:28px;text-align:center;color:var(--muted);font-si
 @media(max-width:700px){.top{grid-template-columns:auto 1fr auto;gap:8px;padding:8px 12px}.top nav{display:flex;gap:10px;font-size:.8rem}.home{width:52px;height:52px}}
 
 .cta{display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
+
+.row.best{background:rgba(45,226,192,.14)}
+.row.best .n{color:var(--c)}

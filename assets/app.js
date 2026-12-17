@@ -48,18 +48,26 @@ const I18N = {
   }
 };
 
-// [ru, en, C4, ракеты, сачели, иконка]
+// [ru, en, C4, ракеты, сачели, иконка, разрывные патроны, пропановые бомбы]; null = нет данных
 const TARGETS = [
-  ['Деревянная стена', 'Wood wall', 1, 2, 3, 'wall-wood.png'],
-  ['Каменная стена', 'Stone wall', 2, 4, 10, 'wall-stone.png'],
-  ['Металлическая стена', 'Metal wall', 4, 8, 23, 'wall-metal.png'],
-  ['Бронированная стена', 'Armored wall', 8, 15, 46, 'wall-armored.png'],
-  ['Деревянная дверь', 'Wooden door', 1, 2, 2, 'door-wood.png'],
-  ['Металлическая дверь', 'Sheet metal door', 2, 4, 4, 'door-metal.png'],
-  ['Гаражная дверь', 'Garage door', 3, 6, 9, 'door-garage.png'],
-  ['Бронированная дверь', 'Armored door', 4, 8, 12, 'door-armored.png']
+  ['Деревянная стена', 'Wood wall', 1, 2, 3, 'wall-wood.png', 49, 2],
+  ['Каменная стена', 'Stone wall', 2, 4, 10, 'wall-stone.png', 185, 7],
+  ['Металлическая стена', 'Metal wall', 4, 8, 23, 'wall-metal.png', 400, 13],
+  ['Бронированная стена', 'Armored wall', 8, 15, 46, 'wall-armored.png', 799, 25],
+  ['Деревянная дверь', 'Wooden door', 1, 2, 2, 'door-wood.png', 19, null],
+  ['Металлическая дверь', 'Sheet metal door', 2, 4, 4, 'door-metal.png', 63, null],
+  ['Гаражная дверь', 'Garage door', 3, 6, 9, 'door-garage.png', 150, null],
+  ['Бронированная дверь', 'Armored door', 4, 8, 12, 'door-armored.png', 250, null],
+  ['Шкаф с инструментами', 'Tool cupboard', null, null, 1, 'tc.png', 10, null]
 ];
-const METHODS = [['C4', 'C4', 2, 2200, 'c4.png'], ['Ракета', 'Rocket', 3, 1400, 'rocket.png'], ['Сачель', 'Satchel', 4, 480, 'satchel.png']];
+// [ru, en, индекс в TARGETS, сера за штуку, иконка]
+const METHODS = [
+  ['C4', 'C4', 2, 2200, 'c4.png'],
+  ['Ракета', 'Rocket', 3, 1400, 'rocket.png'],
+  ['Сачель', 'Satchel', 4, 480, 'satchel.png'],
+  ['Разрывной патрон', 'Explosive ammo', 6, 25, 'explosive-ammo.png'],
+  ['Пропановая бомба', 'Propane bomb', 7, 900, 'propane-bomb.png']
+];
 
 let LANG = 'ru';
 const PAGE = document.body.dataset.page || 'home';
@@ -93,8 +101,12 @@ function renderRaid() {
   const tg = TARGETS[+$('rTarget').value || 0];
   const qty = Math.max(1, +$('rQty').value || 1);
   $('rIcon').src = 'assets/img/' + tg[5];
-  $('rRows').innerHTML = METHODS.map(m =>
-    `<div class="row"><span class="n"><img class="ico" src="assets/img/${m[4]}" alt="">${LANG === 'ru' ? m[0] : m[1]}</span><span>${tg[m[2]] * qty}</span><span>${(tg[m[2]] * qty * m[3]).toLocaleString()}</span></div>`).join('');
+  const rows = METHODS.map(m => { const n = tg[m[2]]; return { m, n, s: n == null ? null : n * qty * m[3] }; });
+  const best = Math.min(...rows.filter(r => r.s != null).map(r => r.s));
+  $('rRows').innerHTML = rows.map(r => {
+    const b = r.s != null && r.s === best;
+    return `<div class="row${b ? ' best' : ''}"><span class="n"><img class="ico" src="assets/img/${r.m[4]}" alt="">${LANG === 'ru' ? r.m[0] : r.m[1]}${b ? ' ★' : ''}</span><span>${r.n == null ? '—' : r.n * qty}</span><span>${r.s == null ? '—' : r.s.toLocaleString()}</span></div>`;
+  }).join('');
 }
 function fillTargets() {
   const sel = $('rTarget'); if (!sel) return;
