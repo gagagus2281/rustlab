@@ -50,10 +50,10 @@ const I18N = {
 
 // [ru, en, C4, ракеты, сачели, иконка]
 const TARGETS = [
-  ['Деревянная стена', 'Wood wall', 1, 2, 3, 'wall-wood.svg'],
-  ['Каменная стена', 'Stone wall', 2, 4, 10, 'wall-stone.svg'],
-  ['Металлическая стена', 'Metal wall', 4, 8, 23, 'wall-metal.svg'],
-  ['Бронированная стена', 'Armored wall', 8, 15, 46, 'wall-armored.svg'],
+  ['Деревянная стена', 'Wood wall', 1, 2, 3, 'wall-wood.png'],
+  ['Каменная стена', 'Stone wall', 2, 4, 10, 'wall-stone.png'],
+  ['Металлическая стена', 'Metal wall', 4, 8, 23, 'wall-metal.png'],
+  ['Бронированная стена', 'Armored wall', 8, 15, 46, 'wall-armored.png'],
   ['Деревянная дверь', 'Wooden door', 1, 2, 2, 'door-wood.png'],
   ['Металлическая дверь', 'Sheet metal door', 2, 4, 4, 'door-metal.png'],
   ['Гаражная дверь', 'Garage door', 3, 6, 9, 'door-garage.png'],
