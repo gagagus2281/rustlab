@@ -9,58 +9,37 @@
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=Unbounded:wght@600;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/style.css">
 </head>
-<body>
+<body data-page="home">
   <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
-
-  <header class="top glass">
-    <a class="logo" href="#" id="siteName"></a>
-    <nav>
-      <a href="#players" data-i18n="nav.players"></a>
-      <a href="#raid" data-i18n="nav.raid"></a>
-      <a href="#tweaks" data-i18n="nav.tweaks"></a>
-    </nav>
-    <div class="lang">
-      <button data-lang="ru">RU</button>
-      <button data-lang="en">EN</button>
-    </div>
-  </header>
-
+  <header id="top"></header>
   <main>
     <section class="hero reveal">
+      <div class="brand" id="siteName"></div>
       <h1 data-i18n="hero.title"></h1>
       <p data-i18n="hero.sub"></p>
-      <a class="btn" href="#players" data-i18n="hero.cta"></a>
+      <a class="btn" href="players.html" data-i18n="hero.cta"></a>
     </section>
-
-    <section id="players" class="reveal">
-      <h2 data-i18n="players.title"></h2>
-      <form id="pForm" class="filters glass">
-        <input id="pInput" type="search" data-i18n-ph="players.ph" autocomplete="off">
-        <button class="btn" type="submit" data-i18n="players.btn"></button>
-      </form>
-      <p class="note" id="pNote"></p>
-      <div id="pResult"></div>
-    </section>
-
-    <section id="raid" class="reveal">
-      <h2 data-i18n="raid.title"></h2>
-      <div class="filters glass">
-        <select id="rTarget"></select>
-        <input id="rQty" type="number" min="1" value="1">
+    <section class="reveal">
+      <h2 data-i18n="home.title"></h2>
+      <div class="grid">
+        <a class="card glass ex" href="players.html">
+          <div class="demo"><span class="fake">7656119…</span><span class="btn sm">RustRadar</span></div>
+          <h3 data-i18n="nav.players"></h3>
+          <small data-i18n="ex.players"></small>
+        </a>
+        <a class="card glass ex" href="raid.html">
+          <div class="demo"><img class="ico" src="assets/img/door-metal.png" alt=""><span>→</span><img class="ico" src="assets/img/c4.png" alt=""><img class="ico" src="assets/img/rocket.png" alt=""><img class="ico" src="assets/img/satchel.png" alt=""></div>
+          <h3 data-i18n="nav.raid"></h3>
+          <small data-i18n="ex.raid"></small>
+        </a>
+        <a class="card glass ex" href="tweaks.html">
+          <div class="demo"><span class="soon" data-i18n="soon"></span></div>
+          <h3 data-i18n="nav.tweaks"></h3>
+          <small data-i18n="ex.tweaks"></small>
+        </a>
       </div>
-      <div class="table glass">
-        <div class="row head"><span data-i18n="raid.method"></span><span data-i18n="raid.count"></span><span data-i18n="raid.sulfur"></span></div>
-        <div id="rRows"></div>
-      </div>
-      <p class="note" data-i18n="raid.note"></p>
-    </section>
-
-    <section id="tweaks" class="reveal">
-      <h2 data-i18n="tweaks.title"></h2>
-      <div class="card glass"><p data-i18n="tweaks.d"></p><span class="soon" data-i18n="soon"></span></div>
     </section>
   </main>
-
   <footer><p data-i18n="footer.disclaimer"></p></footer>
   <script src="assets/app.js"></script>
 </body>

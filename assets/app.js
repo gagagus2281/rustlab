@@ -1,18 +1,17 @@
-// ===== Настройки сайта =====
-const CONFIG = { siteName: 'RustLab', defaultLang: 'ru' };
-
-// Адрес своего прокси для данных игрока (Cloudflare Worker и т.п.), который хранит Steam API key.
-// Ожидаемый ответ на GET PLAYER_API + '?q=<steamid|ник>':
-// {steamid, name, avatar, profileUrl, created(ISO), country, level, vacBans, gameBans, communityBanned, rustHours}
-// Пока пусто — показываем только ссылки на профили.
+const CONFIG = { siteName: 'RustLab', defaultLang: 'ru', discord: 'https://discord.gg/qjAJckRta' };
 const PLAYER_API = '';
 
 const I18N = {
   ru: {
     'nav.players': 'Игроки', 'nav.raid': 'Рейд-калькулятор', 'nav.tweaks': 'Твики',
     'hero.title': 'Всё для Rust в одном месте',
-    'hero.sub': 'Поиск игроков по Steam ID, калькулятор рейдов и твики для игры.',
+    'hero.sub': 'RustLab — неофициальный сайт для игроков Rust: быстрый поиск игроков по Steam ID, калькулятор рейдов с иконками предметов и твики для игры. Выберите раздел ниже.',
     'hero.cta': 'Найти игрока',
+    'home.title': 'Разделы сайта',
+    'ex.players': 'Вставьте SteamID64 или ссылку на профиль и получите быстрые ссылки на RustRadar, Steam и BattleMetrics.',
+    'ex.raid': 'Выберите постройку и узнайте, сколько C4, ракет и сачелей нужно, и сколько это серы.',
+    'ex.tweaks': 'Настройка ПК и графики, советы для новичков. Раздел в разработке.',
+    'open': 'Открыть',
     'players.title': 'Поиск игроков', 'players.ph': 'SteamID64 или ссылка на профиль Steam…', 'players.btn': 'Найти',
     'players.bad': 'Введите SteamID64 (17 цифр, начинается с 7656119) или ссылку на профиль Steam.',
     'players.noapi': 'Расширенная статистика появится после подключения API. Пока доступны ссылки на профили.',
@@ -28,8 +27,13 @@ const I18N = {
   en: {
     'nav.players': 'Players', 'nav.raid': 'Raid calculator', 'nav.tweaks': 'Tweaks',
     'hero.title': 'Everything for Rust in one place',
-    'hero.sub': 'Player lookup by Steam ID, raid calculator and game tweaks.',
+    'hero.sub': 'RustLab is an unofficial site for Rust players: quick player lookup by Steam ID, a raid calculator with item icons and game tweaks. Pick a section below.',
     'hero.cta': 'Find a player',
+    'home.title': 'Site sections',
+    'ex.players': 'Paste a SteamID64 or profile link to get quick links to RustRadar, Steam and BattleMetrics.',
+    'ex.raid': 'Pick a structure and see how much C4, rockets and satchels you need, and the sulfur cost.',
+    'ex.tweaks': 'PC and graphics setup, tips for new players. Work in progress.',
+    'open': 'Open',
     'players.title': 'Player search', 'players.ph': 'SteamID64 or Steam profile link…', 'players.btn': 'Search',
     'players.bad': 'Enter a SteamID64 (17 digits, starts with 7656119) or a Steam profile link.',
     'players.noapi': 'Extended stats will appear once the API is connected. Profile links only for now.',
@@ -44,22 +48,24 @@ const I18N = {
   }
 };
 
-// ===== Рейд: [название ru, en, C4, ракеты, сатчели] =====
+// [ru, en, C4, ракеты, сачели, иконка]
 const TARGETS = [
-  ['Деревянная стена', 'Wood wall', 1, 2, 3],
-  ['Каменная стена', 'Stone wall', 2, 4, 10],
-  ['Металлическая стена', 'Metal wall', 4, 8, 23],
-  ['Бронированная стена', 'Armored wall', 8, 15, 46],
-  ['Деревянная дверь', 'Wooden door', 1, 2, 2],
-  ['Металлическая дверь', 'Sheet metal door', 2, 4, 4],
-  ['Гаражная дверь', 'Garage door', 3, 6, 9],
-  ['Бронированная дверь', 'Armored door', 4, 8, 12]
+  ['Деревянная стена', 'Wood wall', 1, 2, 3, 'wall-wood.png'],
+  ['Каменная стена', 'Stone wall', 2, 4, 10, 'wall-stone.png'],
+  ['Металлическая стена', 'Metal wall', 4, 8, 23, 'wall-metal.png'],
+  ['Бронированная стена', 'Armored wall', 8, 15, 46, 'wall-armored.png'],
+  ['Деревянная дверь', 'Wooden door', 1, 2, 2, 'door-wood.png'],
+  ['Металлическая дверь', 'Sheet metal door', 2, 4, 4, 'door-metal.png'],
+  ['Гаражная дверь', 'Garage door', 3, 6, 9, 'door-garage.png'],
+  ['Бронированная дверь', 'Armored door', 4, 8, 12, 'door-armored.png']
 ];
 const METHODS = [['C4', 'C4', 2, 2200, 'c4.png'], ['Ракета', 'Rocket', 3, 1400, 'rocket.png'], ['Сачель', 'Satchel', 4, 480, 'satchel.png']];
 
 let LANG = 'ru';
+const PAGE = document.body.dataset.page || 'home';
 const t = k => I18N[LANG][k] || k;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const $ = id => document.getElementById(id);
 
 function detectLang() {
   const saved = localStorage.getItem('lang');
@@ -67,28 +73,38 @@ function detectLang() {
   return (navigator.language || '').toLowerCase().startsWith('ru') ? 'ru' : 'en';
 }
 
-function renderRaid() {
-  const sel = document.getElementById('rTarget');
-  const idx = +sel.value || 0;
-  const qty = Math.max(1, +document.getElementById('rQty').value || 1);
-  const tg = TARGETS[idx];
-  document.getElementById('rRows').innerHTML = METHODS.map(m =>
-    `<div class="row"><span class="n"><img class="ico" src="assets/img/${m[4]}" alt="">${LANG === 'ru' ? m[0] : m[1]}</span><span>${tg[m[2]] * qty}</span><span>${(tg[m[2]] * qty * m[3]).toLocaleString()}</span></div>`).join('');
+// ===== Шапка =====
+const HOUSE = '<svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg>';
+const DISCORD = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.2.5a18 18 0 0 0-6.4 0L8.6 3a19.8 19.8 0 0 0-4.9 1.4C.6 9 -.2 13.5.2 18a19.9 19.9 0 0 0 6 3l1.3-2.1c-.7-.3-1.4-.6-2-1l.5-.4a14.2 14.2 0 0 0 12.1 0l.5.4c-.6.4-1.300.7-2 1L17.900 21a19.900 19.900 0 0 0 6-3c.5-5.200-.8-9.700-3.600-13.600ZM8.500 15.300c-1.200 0-2.100-1.100-2.100-2.400s.9-2.400 2.100-2.400 2.100 1.100 2.100 2.400-.9 2.400-2.100 2.400Zm7 0c-1.200 0-2.100-1.100-2.100-2.400s.9-2.400 2.100-2.400 2.100 1.100 2.100 2.400-.9 2.400-2.100 2.400Z"/></svg>';
+function renderHeader() {
+  const a = p => PAGE === p ? ' class="on"' : '';
+  $('top').className = 'top glass';
+  $('top').innerHTML =
+    `<nav><a href="players.html"${a('players')} data-i18n="nav.players"></a><a href="raid.html"${a('raid')} data-i18n="nav.raid"></a><a href="tweaks.html"${a('tweaks')} data-i18n="nav.tweaks"></a></nav>` +
+    `<a class="home${PAGE === 'home' ? ' on' : ''}" href="index.html" aria-label="Home">${HOUSE}</a>` +
+    `<div class="right"><a class="dc" target="_blank" rel="noopener" href="${CONFIG.discord}" aria-label="Discord">${DISCORD}</a>` +
+    `<div class="lang"><button data-lang="ru">RU</button><button data-lang="en">EN</button></div></div>`;
+  document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
 }
 
+// ===== Рейд =====
+function renderRaid() {
+  if (!$('rTarget')) return;
+  const tg = TARGETS[+$('rTarget').value || 0];
+  const qty = Math.max(1, +$('rQty').value || 1);
+  $('rIcon').src = 'assets/img/' + tg[5];
+  $('rRows').innerHTML = METHODS.map(m =>
+    `<div class="row"><span class="n"><img class="ico" src="assets/img/${m[4]}" alt="">${LANG === 'ru' ? m[0] : m[1]}</span><span>${tg[m[2]] * qty}</span><span>${(tg[m[2]] * qty * m[3]).toLocaleString()}</span></div>`).join('');
+}
 function fillTargets() {
-  const sel = document.getElementById('rTarget'), cur = sel.value || 0;
+  const sel = $('rTarget'); if (!sel) return;
+  const cur = sel.value || 0;
   sel.innerHTML = TARGETS.map((x, i) => `<option value="${i}">${esc(LANG === 'ru' ? x[0] : x[1])}</option>`).join('');
   sel.value = cur;
 }
 
 // ===== Игроки =====
-function parseSteam(q) {
-  q = q.trim();
-  const m = q.match(/7656119\d{10}/);
-  return m ? m[0] : null;
-}
-
+function parseSteam(q) { const m = q.trim().match(/7656119\d{10}/); return m ? m[0] : null; }
 function links(id) {
   const L = [
     ['RustRadar', `https://rustradar.gg/players/${id}`],
@@ -97,13 +113,11 @@ function links(id) {
   ];
   return `<div class="plinks">` + L.map(([n, u]) => `<a class="btn" target="_blank" rel="noopener" href="${u}">${n}</a>`).join('') + `</div>`;
 }
-
 function stat(k, v) { return `<div class="stat"><small>${t(k)}</small><b>${esc(v)}</b></div>`; }
-
 async function searchPlayer(e) {
   e.preventDefault();
-  const out = document.getElementById('pResult'), note = document.getElementById('pNote');
-  const id = parseSteam(document.getElementById('pInput').value);
+  const out = $('pResult'), note = $('pNote');
+  const id = parseSteam($('pInput').value);
   out.innerHTML = ''; note.textContent = '';
   if (!id) { note.textContent = t('players.bad'); return; }
   if (!PLAYER_API) {
@@ -119,12 +133,9 @@ async function searchPlayer(e) {
     const ban = n => n ? `${n}` : t('p.clean');
     out.innerHTML = `<div class="card glass pcard">` +
       (p.avatar ? `<img class="ava" src="${esc(p.avatar)}" alt="">` : '') +
-      `<div><h3>${esc(p.name || id)}</h3><small>${id}</small></div>` +
-      `<div class="stats">` +
+      `<div><h3>${esc(p.name || id)}</h3><small>${id}</small></div><div class="stats">` +
       stat('p.created', p.created ? new Date(p.created).toLocaleDateString() : '—') +
-      stat('p.country', p.country || '—') +
-      stat('p.level', p.level ?? '—') +
-      stat('p.hours', p.rustHours ?? '—') +
+      stat('p.country', p.country || '—') + stat('p.level', p.level ?? '—') + stat('p.hours', p.rustHours ?? '—') +
       stat('p.vac', ban(p.vacBans)) + stat('p.game', ban(p.gameBans)) +
       stat('p.comm', p.communityBanned ? t('p.yes') : t('p.clean')) +
       `</div>${links(id)}</div>`;
@@ -143,17 +154,16 @@ function setLang(lang) {
   document.querySelectorAll('[data-i18n]').forEach(el => { const v = I18N[lang][el.dataset.i18n]; if (v !== undefined) el.textContent = v; });
   document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = I18N[lang][el.dataset.i18nPh] || ''; });
   document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
-  document.title = CONFIG.siteName + ' — ' + I18N[lang]['hero.title'];
-  fillTargets();
-  renderRaid();
+  document.title = CONFIG.siteName + ' — ' + I18N[lang]['nav.' + PAGE] ;
+  if (PAGE === 'home') document.title = CONFIG.siteName + ' — ' + I18N[lang]['hero.title'];
+  fillTargets(); renderRaid();
 }
 
-document.getElementById('siteName').textContent = CONFIG.siteName;
-document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
-document.getElementById('pForm').addEventListener('submit', searchPlayer);
-['rTarget', 'rQty'].forEach(id => document.getElementById(id).addEventListener('input', renderRaid));
-
+renderHeader();
+if ($('siteName')) $('siteName').textContent = CONFIG.siteName;
+if ($('pForm')) $('pForm').addEventListener('submit', searchPlayer);
+['rTarget', 'rQty'].forEach(id => $(id) && $(id).addEventListener('input', renderRaid));
+document.querySelectorAll('img.ico,#rIcon').forEach(i => i.addEventListener('error', () => { i.style.visibility = 'hidden'; }));
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
 document.querySelectorAll('.reveal').forEach(el => io.observe(el));
-
 setLang(detectLang());
