@@ -55,7 +55,7 @@ const TARGETS = [
   ['Гаражная дверь', 'Garage door', 3, 6, 9],
   ['Бронированная дверь', 'Armored door', 4, 8, 12]
 ];
-const METHODS = [['C4', 2, 2200], ['Rocket / Ракета', 3, 1400], ['Satchel / Сатчель', 4, 480]];
+const METHODS = [['C4', 'C4', 2, 2200, 'c4.png'], ['Ракета', 'Rocket', 3, 1400, 'rocket.png'], ['Сачель', 'Satchel', 4, 480, 'satchel.png']];
 
 let LANG = 'ru';
 const t = k => I18N[LANG][k] || k;
@@ -73,7 +73,7 @@ function renderRaid() {
   const qty = Math.max(1, +document.getElementById('rQty').value || 1);
   const tg = TARGETS[idx];
   document.getElementById('rRows').innerHTML = METHODS.map(m =>
-    `<div class="row"><span class="n">${m[0]}</span><span>${tg[m[1]] * qty}</span><span>${(tg[m[1]] * qty * m[2]).toLocaleString()}</span></div>`).join('');
+    `<div class="row"><span class="n"><img class="ico" src="assets/img/${m[4]}" alt="">${LANG === 'ru' ? m[0] : m[1]}</span><span>${tg[m[2]] * qty}</span><span>${(tg[m[2]] * qty * m[3]).toLocaleString()}</span></div>`).join('');
 }
 
 function fillTargets() {
@@ -91,10 +91,9 @@ function parseSteam(q) {
 
 function links(id) {
   const L = [
+    ['RustRadar', `https://rustradar.gg/players/${id}`],
     ['Steam', `https://steamcommunity.com/profiles/${id}`],
-    ['BattleMetrics', `https://www.battlemetrics.com/players?filter%5Bsearch%5D=${id}`],
-    ['SteamID.io', `https://steamid.io/lookup/${id}`],
-    ['SteamRep', `https://steamrep.com/search?q=${id}`]
+    ['BattleMetrics', `https://www.battlemetrics.com/players?filter%5Bsearch%5D=${id}`]
   ];
   return `<div class="plinks">` + L.map(([n, u]) => `<a class="btn" target="_blank" rel="noopener" href="${u}">${n}</a>`).join('') + `</div>`;
 }
