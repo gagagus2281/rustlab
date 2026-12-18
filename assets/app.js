@@ -18,7 +18,7 @@ const I18N = {
     'players.loading': 'Загрузка…', 'players.err': 'Не удалось получить данные игрока.',
     'p.created': 'Аккаунт создан', 'p.country': 'Страна', 'p.level': 'Уровень Steam', 'p.hours': 'Часов в Rust',
     'p.vac': 'VAC-баны', 'p.game': 'Игровые баны', 'p.comm': 'Бан сообщества', 'p.clean': 'Чисто', 'p.yes': 'Есть',
-    'raid.title': 'Калькулятор рейдов', 'raid.method': 'Способ', 'raid.count': 'Кол-во', 'raid.sulfur': 'Серы',
+    'tweaks.dd': 'LabOpti — твикер с переключателями: HAGS, MMCSS, приоритеты, отключение Game DVR и телеметрии, схема питания, настройки Rust и другое. Любой твик можно откатить.', 'tweaks.dl': 'Скачать установщик LabOpti (.exe)', 'tweaks.warn': 'Windows 10/11, нужны права администратора. Перед использованием создайте точку восстановления (есть кнопка в программе). Exe не подписан, SmartScreen может предупредить.', 'raid.title': 'Калькулятор рейдов', 'raid.method': 'Способ', 'raid.count': 'Кол-во', 'raid.sulfur': 'Серы',
     'raid.note': 'Значения приблизительные: зависят от стороны, углов и урона по объекту.',
     'tweaks.title': 'Твики', 'tweaks.d': 'Настройка ПК и графики, советы для новичков.',
     'soon': 'Скоро',
@@ -40,7 +40,7 @@ const I18N = {
     'players.loading': 'Loading…', 'players.err': 'Could not load player data.',
     'p.created': 'Account created', 'p.country': 'Country', 'p.level': 'Steam level', 'p.hours': 'Rust hours',
     'p.vac': 'VAC bans', 'p.game': 'Game bans', 'p.comm': 'Community ban', 'p.clean': 'Clean', 'p.yes': 'Yes',
-    'raid.title': 'Raid calculator', 'raid.method': 'Method', 'raid.count': 'Count', 'raid.sulfur': 'Sulfur',
+    'tweaks.dd': 'LabOpti is a tweaker with toggles: HAGS, MMCSS, priorities, Game DVR and telemetry off, power plan, Rust settings and more. Every tweak can be reverted.', 'tweaks.dl': 'Download LabOpti installer (.exe)', 'tweaks.warn': 'Windows 10/11, administrator rights required. Create a restore point first (button inside the app). The exe is unsigned, SmartScreen may warn you.', 'raid.title': 'Raid calculator', 'raid.method': 'Method', 'raid.count': 'Count', 'raid.sulfur': 'Sulfur',
     'raid.note': 'Approximate values: depend on side, corners and existing damage.',
     'tweaks.title': 'Tweaks', 'tweaks.d': 'PC and graphics setup, tips for new players.',
     'soon': 'Coming soon',
@@ -50,10 +50,10 @@ const I18N = {
 
 // [ru, en, C4, ракеты, сачели, иконка, разрывные патроны, пропановые бомбы]; null = нет данных
 const TARGETS = [
-  ['Деревянная стена', 'Wood wall', 1, 2, 3, 'wall-wood.png', 49, 2],
-  ['Каменная стена', 'Stone wall', 2, 4, 10, 'wall-stone.png', 185, 7],
-  ['Металлическая стена', 'Metal wall', 4, 8, 23, 'wall-metal.png', 400, 13],
-  ['Бронированная стена', 'Armored wall', 8, 15, 46, 'wall-armored.png', 799, 25],
+  ['Деревянная стена', 'Wood wall', 1, 2, 4, 'wall-wood.png', 48, 2],
+  ['Каменная стена', 'Stone wall', 2, 4, 10, 'wall-stone.png', 182, 4],
+  ['Металлическая стена', 'Metal wall', 4, 8, 23, 'wall-metal.png', 399, 8],
+  ['Бронированная стена', 'Armored wall', 8, 15, 46, 'wall-armored.png', 798, 15],
   ['Деревянная дверь', 'Wooden door', 1, 2, 2, 'door-wood.png', 19, null],
   ['Металлическая дверь', 'Sheet metal door', 2, 4, 4, 'door-metal.png', 63, null],
   ['Гаражная дверь', 'Garage door', 3, 6, 9, 'door-garage.png', 150, null],
@@ -179,3 +179,38 @@ document.querySelectorAll('img.ico,#rIcon').forEach(i => i.addEventListener('err
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
 document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 setLang(detectLang());
+
+// ===== Design boost: курсор, клики, звёзды =====
+(function(){
+  if(matchMedia('(hover:hover) and (pointer:fine)').matches){
+  const glow=document.createElement('div');glow.id='cursorGlow';
+  const dot=document.createElement('div');dot.id='cursorDot';
+  document.body.append(glow,dot);
+  let tx=innerWidth/2,ty=innerHeight/2,gx=tx,gy=ty;
+  addEventListener('mousemove',e=>{
+    tx=e.clientX;ty=e.clientY;
+    dot.style.transform=`translate(${tx}px,${ty}px)`;
+    const c=e.target.closest&&e.target.closest('.card');
+    if(c){const r=c.getBoundingClientRect();c.style.setProperty('--mx',(e.clientX-r.left)+'px');c.style.setProperty('--my',(e.clientY-r.top)+'px');}
+  });
+  (function loop(){gx+=(tx-gx)*.12;gy+=(ty-gy)*.12;glow.style.transform=`translate(${gx}px,${gy}px)`;requestAnimationFrame(loop);})();
+  }
+  const cols=['#6c80ff','#b86cff','#3fd8f0','#ffffff'];
+  addEventListener('click',e=>{
+    const ring=document.createElement('div');ring.className='ring';ring.style.left=e.clientX+'px';ring.style.top=e.clientY+'px';document.body.appendChild(ring);setTimeout(()=>ring.remove(),700);
+    for(let i=0;i<14;i++){
+      const s=document.createElement('div');s.className='spark';
+      const a=Math.random()*Math.PI*2,d=40+Math.random()*60;
+      s.style.left=e.clientX+'px';s.style.top=e.clientY+'px';
+      s.style.setProperty('--dx',Math.cos(a)*d+'px');s.style.setProperty('--dy',Math.sin(a)*d+'px');
+      s.style.background=cols[i%cols.length];s.style.boxShadow='0 0 10px '+cols[i%cols.length];
+      document.body.appendChild(s);setTimeout(()=>s.remove(),800);
+    }
+  });
+  for(let i=0;i<50;i++){
+    const s=document.createElement('div');s.className='star';
+    s.style.left=Math.random()*100+'vw';s.style.top=Math.random()*100+'vh';
+    s.style.animationDelay=(-Math.random()*4)+'s';s.style.animationDuration=(3+Math.random()*4)+'s';
+    document.body.appendChild(s);
+  }
+})();
