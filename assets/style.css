@@ -268,3 +268,13 @@ h1,h2,h3,.hero h1,.brand,.logo,.btn,.lang button,.row.head,.row .n,.soon,.stat b
 .lite .g{box-shadow:none}
 .lite body::after{background:radial-gradient(ellipse 130% 100% at 50% 45%,transparent 58%,rgba(0,0,0,.55) 100%)}
 .lite #snow,.lite .garland{will-change:auto;contain:strict}
+
+/* ===== Превью камер ===== */
+.cprev{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;margin:0 0 12px;background:#0d0d0f;border:1px solid rgba(255,212,0,.25)}
+.cprev img{width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(.55) contrast(1.15) brightness(.85) sepia(.25)}
+.cprev::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.65))}
+.cprev .rec{position:absolute;top:10px;left:12px;z-index:1;color:#ff4a3d;font:900 .75rem var(--heavy);text-shadow:0 0 6px #000}
+.cprev .clabel{position:absolute;bottom:10px;left:12px;z-index:1;color:#fff;font:900 .9rem var(--heavy);letter-spacing:.05em;text-shadow:0 0 6px #000,0 0 2px #000}
+.cprev .nosig{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.35);font:900 1.3rem var(--heavy);letter-spacing:.2em;background:repeating-linear-gradient(45deg,#141416 0 10px,#19191c 10px 20px)}
+.cams-src{opacity:.6}
+@media(max-width:700px){.cprev .clabel{font-size:.75rem}}

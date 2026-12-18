@@ -135,6 +135,11 @@ const CAMS = [
   ['Грузовой корабль', 'Cargo Ship', ['CARGODECK','CARGOBRIDGE','CARGOSTERN','CARGOHOLD1','CARGOHOLD2']],
   ['Подводная лаборатория', 'Underwater Labs', ['LAB','AUXPOWER','BRIG','CANTINA','CAPTAINQUARTER','SECURITYHALL','CREWQUARTERS','LOCKERROOM','INFIRMARY','OPERATIONS','TECHCABINET','HALLWAY','CLASSIFIED'], true]
 ];
+const CAMIMG = ['lor','sor','silo','dome','air','outpost','bandit','rad','','cargo',''];
+function camPrev(i, code) {
+  const im = CAMIMG[i];
+  return `<div class="cprev">${im ? `<img src="assets/cams/${im}.jpg" alt="" loading="lazy" decoding="async">` : '<b class="nosig">NO SIGNAL</b>'}<span class="rec">● REC</span><span class="clabel">${esc(code)}</span></div>`;
+}
 function toast(msg) { const el = $('toast'); if (!el) return; el.textContent = msg; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 1600); }
 async function copyText(s) {
   try { await navigator.clipboard.writeText(s); }
@@ -148,7 +153,7 @@ function renderCams() {
     const codes = m[2].filter(c => !q || c.includes(q) || (m[0] + m[1]).toUpperCase().includes(q));
     if (!codes.length) return '';
     return `<div class="card glass cams"><div class="camhead"><h3>${esc(LANG === 'ru' ? m[0] : m[1])} <small>${codes.length}</small></h3>` +
-      (m[3] ? '' : `<button class="btn sm" data-all="${i}" type="button">${t('cams.copyall')}</button>`) + `</div>` +
+      (m[3] ? '' : `<button class="btn sm" data-all="${i}" type="button">${t('cams.copyall')}</button>`) + `</div>` + camPrev(i, codes[0] + (m[3] ? '####' : '')) +
       (m[3] ? `<p class="note">${t('cams.rnd')}</p>` : '') +
       `<div class="codes">` + codes.map(c => `<button class="code" type="button" data-code="${c}">${c}${m[3] ? '<i>####</i>' : ''}</button>`).join('') + `</div></div>`;
   }).join('');
