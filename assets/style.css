@@ -155,3 +155,48 @@ img{max-width:100%}
   .plinks .btn{flex:1 1 auto;text-align:center}
 }
 @media(max-width:380px){.lang button{padding:5px 8px;font-size:.75rem}.right{gap:6px}.row{font-size:.85rem}}
+
+/* ===== Тема: жёлто-чёрная + стекло + виньетка ===== */
+:root{--bg:#060608;--text:#fff8e1;--muted:#cfc6a6;--a:#ffd400;--b:#ffb300;--c:#ffe45c;--glass:rgba(255,255,255,.045);--line:rgba(255,212,0,.2)}
+body{background:radial-gradient(1100px 700px at 12% -10%,rgba(255,200,0,.2),transparent 60%),radial-gradient(900px 600px at 105% 35%,rgba(255,160,0,.13),transparent 60%),radial-gradient(900px 600px at 40% 115%,rgba(255,228,92,.1),transparent 60%),var(--bg);background-attachment:fixed}
+.blob{opacity:.3;mix-blend-mode:screen}
+.b1{background:#ffcc00}.b2{background:#ff9800}.b3{background:#fff07a;opacity:.18}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:9997;background:radial-gradient(ellipse 120% 100% at 50% 45%,transparent 50%,rgba(0,0,0,.45) 78%,rgba(0,0,0,.88) 100%)}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:-1;background:repeating-linear-gradient(135deg,rgba(255,212,0,.025) 0 2px,transparent 2px 14px)}
+::selection{background:#ffd400;color:#000}
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-track{background:#0a0a0c}::-webkit-scrollbar-thumb{background:rgba(255,212,0,.35);border-radius:9px;border:2px solid #0a0a0c}::-webkit-scrollbar-thumb:hover{background:rgba(255,212,0,.6)}
+
+/* стекло */
+.glass{background:linear-gradient(135deg,rgba(255,255,255,.09),rgba(255,255,255,.015) 60%,rgba(255,212,0,.03));border:1px solid rgba(255,220,90,.18);backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(0,0,0,.35),0 14px 44px rgba(0,0,0,.55)}
+.card::before{background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(255,212,0,.16),transparent 60%)}
+.card:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 14px 50px rgba(255,190,0,.18);border-color:rgba(255,212,0,.5)}
+.ex .demo,.stat{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06)}
+
+/* стеклянные кнопки */
+.btn{background:linear-gradient(135deg,rgba(255,212,0,.24),rgba(255,212,0,.05) 55%,rgba(255,255,255,.06));color:#ffe680;border:1px solid rgba(255,212,0,.55);backdrop-filter:blur(14px) saturate(180%);-webkit-backdrop-filter:blur(14px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -2px 8px rgba(0,0,0,.35),0 8px 28px rgba(255,190,0,.16);text-shadow:0 0 14px rgba(255,212,0,.55);animation:none}
+.btn:hover{background:linear-gradient(135deg,rgba(255,212,0,.38),rgba(255,212,0,.1) 55%,rgba(255,255,255,.1));color:#fff;border-color:#ffd400;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 34px rgba(255,212,0,.4)}
+.btn::after{background:linear-gradient(100deg,transparent,rgba(255,240,170,.4),transparent)}
+.btn.off,.btn.off:hover{background:linear-gradient(135deg,rgba(255,255,255,.1),rgba(255,255,255,.03));color:#9a9aa4;border-color:rgba(255,255,255,.2);text-shadow:none;transform:none;animation:greyGlow 2.5s ease-in-out infinite}
+.home{background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.25),rgba(255,212,0,.12) 45%,rgba(0,0,0,.2));color:#ffd400;border:1px solid rgba(255,212,0,.6);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.home.on{box-shadow:0 0 0 3px rgba(255,212,0,.3),0 8px 28px rgba(255,190,0,.35)}
+@keyframes pulse{0%,100%{box-shadow:0 8px 26px rgba(255,190,0,.25)}50%{box-shadow:0 8px 40px rgba(255,212,0,.55),0 0 0 8px rgba(255,212,0,.08)}}
+.dc{background:rgba(88,101,242,.22);border:1px solid rgba(120,130,255,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.lang{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.lang button.active{background:rgba(255,212,0,.2);color:#ffd400;box-shadow:inset 0 0 0 1px rgba(255,212,0,.6),0 0 14px rgba(255,212,0,.25)}
+
+/* акценты */
+.logo,.brand{color:var(--a);background:none;-webkit-text-fill-color:currentColor;text-shadow:0 0 18px rgba(255,212,0,.45)}
+.hero h1{background:linear-gradient(90deg,#fff,#ffe680,#ffd400,#ffb300,#fff);background-size:250%;-webkit-background-clip:text;background-clip:text;color:transparent}
+.soon{color:var(--a);border-color:var(--a);background:rgba(255,212,0,.08)}
+.bar i{background:linear-gradient(90deg,#ffe45c,#ffb300)}
+.row.best{box-shadow:inset 3px 0 0 var(--a)}.row.best .n{color:var(--a)}
+@keyframes bestGlow{0%,100%{background:rgba(255,212,0,.08)}50%{background:rgba(255,212,0,.18)}}
+.filters input,.filters select{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.12);backdrop-filter:blur(8px)}
+.filters input:focus,.filters select:focus{border-color:#ffd400;box-shadow:0 0 0 3px rgba(255,212,0,.25),0 0 24px rgba(255,212,0,.25)}
+.filters option{background:#111;color:#fff}
+footer{border-top:1px solid rgba(255,212,0,.12);background:linear-gradient(transparent,rgba(0,0,0,.35))}
+#cursorGlow{background:radial-gradient(circle,rgba(255,212,0,.22) 0%,rgba(255,160,0,.1) 35%,transparent 70%)}
+#cursorDot{background:#ffe680;box-shadow:0 0 16px 4px rgba(255,212,0,.85)}
+.ring{border-color:rgba(255,212,0,.9)}
+.star{background:#ffe9a0}
+@media(max-width:700px){body::after{background:radial-gradient(ellipse 130% 100% at 50% 45%,transparent 55%,rgba(0,0,0,.4) 82%,rgba(0,0,0,.8) 100%)}}

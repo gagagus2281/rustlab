@@ -8,28 +8,59 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 class SBtn : Control {
-    public SBtn(string t) { Text = t; Height = 44; Cursor = Cursors.Hand; DoubleBuffered = true; Font = new Font("Segoe UI", 11f, FontStyle.Bold); ForeColor = Color.White; }
+    public SBtn(string t) {
+        SetStyle(ControlStyles.SupportsTransparentBackColor | ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+        BackColor = Color.Transparent; Text = t; Height = 48; Cursor = Cursors.Hand; Font = new Font("Segoe UI", 11f, FontStyle.Bold); ForeColor = Color.FromArgb(255, 230, 128);
+    }
+    bool hov;
+    protected override void OnMouseEnter(EventArgs e) { hov = true; Invalidate(); base.OnMouseEnter(e); }
+    protected override void OnMouseLeave(EventArgs e) { hov = false; Invalidate(); base.OnMouseLeave(e); }
     protected override void OnPaint(PaintEventArgs e) {
-        Graphics g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.Clear(Parent.BackColor);
-        Rectangle r = new Rectangle(0, 0, Width - 1, Height - 1);
+        Graphics g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
+        Rectangle r = new Rectangle(3, 3, Width - 7, Height - 7);
+        Color y = Color.FromArgb(255, 212, 0);
         using (GraphicsPath p = new GraphicsPath()) {
-            int d = Height; p.AddArc(r.X, r.Y, d, d, 90, 180); p.AddArc(r.Right - d, r.Y, d, d, 270, 180); p.CloseFigure();
-            using (LinearGradientBrush br = new LinearGradientBrush(r, Color.FromArgb(184, 108, 255), Color.FromArgb(108, 128, 255), 0f)) g.FillPath(br, p);
+            int d = r.Height; p.AddArc(r.X, r.Y, d, d, 90, 180); p.AddArc(r.Right - d, r.Y, d, d, 270, 180); p.CloseFigure();
+            if (hov) using (Pen gl = new Pen(Color.FromArgb(60, y), 5f)) g.DrawPath(gl, p);
+            using (LinearGradientBrush br = new LinearGradientBrush(r, Color.FromArgb(hov ? 75 : 50, y), Color.FromArgb(hov ? 30 : 14, y), 70f)) g.FillPath(br, p);
+            Rectangle hr = new Rectangle(r.X, r.Y, r.Width, r.Height / 2);
+            using (LinearGradientBrush hb = new LinearGradientBrush(hr, Color.FromArgb(40, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f)) {
+                Region old = g.Clip; g.SetClip(p, CombineMode.Intersect); g.FillRectangle(hb, hr); g.Clip = old;
+            }
+            using (Pen pn = new Pen(Color.FromArgb(hov ? 240 : 150, y), 1.2f)) g.DrawPath(pn, p);
         }
-        TextRenderer.DrawText(g, Text, Font, r, ForeColor, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        TextRenderer.DrawText(g, Text, Font, r, Enabled ? (hov ? Color.White : ForeColor) : Color.Gray, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
     }
 }
 
 class Setup : Form {
     Label info; SBtn go; CheckBox desk;
+    protected override void OnPaintBackground(PaintEventArgs e) {
+        Graphics g = e.Graphics; Rectangle cr = ClientRectangle; if (cr.Width == 0 || cr.Height == 0) return;
+        g.SmoothingMode = SmoothingMode.AntiAlias; g.Clear(Color.FromArgb(6, 6, 8));
+        using (GraphicsPath gp = new GraphicsPath()) {
+            gp.AddEllipse(-cr.Width * .4f, -cr.Height * .6f, cr.Width * 1.1f, cr.Height * 1.3f);
+            using (PathGradientBrush b = new PathGradientBrush(gp)) { b.CenterColor = Color.FromArgb(70, 255, 200, 0); b.SurroundColors = new Color[] { Color.FromArgb(0, 255, 200, 0) }; g.FillPath(b, gp); }
+        }
+        using (Pen p = new Pen(Color.FromArgb(7, 255, 212, 0), 2f)) for (int x = -cr.Height; x < cr.Width; x += 14) g.DrawLine(p, x, 0, x + cr.Height, cr.Height);
+        using (GraphicsPath vp = new GraphicsPath()) {
+            vp.AddEllipse(-cr.Width * .25f, -cr.Height * .3f, cr.Width * 1.5f, cr.Height * 1.6f);
+            using (PathGradientBrush vb = new PathGradientBrush(vp)) {
+                ColorBlend cb = new ColorBlend(4);
+                cb.Colors = new Color[] { Color.FromArgb(235, 0, 0, 0), Color.FromArgb(150, 0, 0, 0), Color.FromArgb(0, 0, 0, 0), Color.FromArgb(0, 0, 0, 0) };
+                cb.Positions = new float[] { 0f, .22f, .5f, 1f };
+                vb.InterpolationColors = cb; g.FillRectangle(vb, cr);
+            }
+        }
+    }
     public Setup() {
         Text = "LabOpti — установка"; ClientSize = new Size(520, 340); StartPosition = FormStartPosition.CenterScreen; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false;
-        BackColor = Color.FromArgb(14, 14, 44); ForeColor = Color.FromArgb(244, 244, 255); Font = new Font("Segoe UI", 10f);
-        Label logo = new Label(); logo.Text = "LabOpti"; logo.Font = new Font("Segoe UI", 28f, FontStyle.Bold); logo.ForeColor = Color.FromArgb(150, 170, 255); logo.AutoSize = true; logo.Location = new Point(30, 20); Controls.Add(logo);
-        Label s = new Label(); s.Text = "Твикер для игр и Windows. Установщик скопирует программу в Program Files и создаст ярлыки."; s.ForeColor = Color.FromArgb(180, 184, 224); s.Size = new Size(460, 50); s.Location = new Point(34, 90); Controls.Add(s);
-        desk = new CheckBox(); desk.Text = "Создать ярлык на рабочем столе"; desk.Checked = true; desk.AutoSize = true; desk.Location = new Point(36, 150); desk.ForeColor = Color.White; Controls.Add(desk);
-        info = new Label(); info.ForeColor = Color.FromArgb(63, 216, 240); info.Size = new Size(460, 40); info.Location = new Point(34, 190); Controls.Add(info);
-        go = new SBtn("Установить"); go.Width = 220; go.Location = new Point(34, 250); Controls.Add(go);
+        BackColor = Color.FromArgb(6, 6, 8); ForeColor = Color.FromArgb(255, 248, 225); Font = new Font("Segoe UI", 10f); DoubleBuffered = true;
+        Label logo = new Label(); logo.Text = "LabOpti"; logo.Font = new Font("Segoe UI", 28f, FontStyle.Bold); logo.ForeColor = Color.FromArgb(255, 212, 0); logo.BackColor = Color.Transparent; logo.AutoSize = true; logo.Location = new Point(30, 20); Controls.Add(logo);
+        Label s = new Label(); s.Text = "Твикер для игр и Windows. Установщик скопирует программу в Program Files и создаст ярлыки."; s.ForeColor = Color.FromArgb(207, 198, 166); s.BackColor = Color.Transparent; s.Size = new Size(460, 50); s.Location = new Point(34, 90); Controls.Add(s);
+        desk = new CheckBox(); desk.Text = "Создать ярлык на рабочем столе"; desk.Checked = true; desk.AutoSize = true; desk.Location = new Point(36, 150); desk.ForeColor = Color.FromArgb(255, 248, 225); desk.BackColor = Color.Transparent; Controls.Add(desk);
+        info = new Label(); info.ForeColor = Color.FromArgb(255, 217, 90); info.BackColor = Color.Transparent; info.Size = new Size(460, 40); info.Location = new Point(34, 190); Controls.Add(info);
+        go = new SBtn("Установить"); go.Width = 224; go.Location = new Point(32, 248); Controls.Add(go);
         go.Click += delegate { Install(); };
     }
     static void Sh(string cmd) {

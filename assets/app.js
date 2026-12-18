@@ -211,7 +211,7 @@ if ($('dlBtn') && IS_MOBILE) {
   });
   (function loop(){gx+=(tx-gx)*.12;gy+=(ty-gy)*.12;glow.style.transform=`translate(${gx}px,${gy}px)`;requestAnimationFrame(loop);})();
   }
-  const cols=['#6c80ff','#b86cff','#3fd8f0','#ffffff'];
+  const cols=['#ffd400','#ffb300','#ffe680','#ffffff'];
   addEventListener('click',e=>{
     const ring=document.createElement('div');ring.className='ring';ring.style.left=e.clientX+'px';ring.style.top=e.clientY+'px';document.body.appendChild(ring);setTimeout(()=>ring.remove(),700);
     for(let i=0;i<14;i++){
