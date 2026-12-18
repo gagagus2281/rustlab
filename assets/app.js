@@ -20,6 +20,8 @@ const I18N = {
     'p.vac': 'VAC-баны', 'p.game': 'Игровые баны', 'p.comm': 'Бан сообщества', 'p.clean': 'Чисто', 'p.yes': 'Есть',
     'tweaks.dd': 'LabOpti — твикер с переключателями: HAGS, MMCSS, приоритеты, отключение Game DVR и телеметрии, схема питания, настройки Rust и другое. Любой твик можно откатить.', 'tweaks.dl': 'Скачать установщик LabOpti (.exe)', 'tweaks.warn': 'Windows 10/11, нужны права администратора. Перед использованием создайте точку восстановления (есть кнопка в программе). Exe не подписан, SmartScreen может предупредить.', 'raid.title': 'Калькулятор рейдов', 'raid.method': 'Способ', 'raid.count': 'Кол-во', 'raid.sulfur': 'Серы',
     'raid.note': 'Значения приблизительные: зависят от стороны, углов и урона по объекту.',
+    'tweaks.pc': '💻 Установщик LabOpti можно скачать только с компьютера (Windows 10/11).',
+    'tweaks.pcerr': '⛔ Ошибка: LabOpti работает только на ПК с Windows. Откройте эту страницу на компьютере, чтобы скачать установщик.',
     'tweaks.title': 'Твики', 'tweaks.d': 'Настройка ПК и графики, советы для новичков.',
     'soon': 'Скоро',
     'footer.disclaimer': 'Неофициальный проект. Не связан с Facepunch Studios. Rust является торговой маркой Facepunch Studios.'
@@ -42,6 +44,8 @@ const I18N = {
     'p.vac': 'VAC bans', 'p.game': 'Game bans', 'p.comm': 'Community ban', 'p.clean': 'Clean', 'p.yes': 'Yes',
     'tweaks.dd': 'LabOpti is a tweaker with toggles: HAGS, MMCSS, priorities, Game DVR and telemetry off, power plan, Rust settings and more. Every tweak can be reverted.', 'tweaks.dl': 'Download LabOpti installer (.exe)', 'tweaks.warn': 'Windows 10/11, administrator rights required. Create a restore point first (button inside the app). The exe is unsigned, SmartScreen may warn you.', 'raid.title': 'Raid calculator', 'raid.method': 'Method', 'raid.count': 'Count', 'raid.sulfur': 'Sulfur',
     'raid.note': 'Approximate values: depend on side, corners and existing damage.',
+    'tweaks.pc': '💻 The LabOpti installer can only be downloaded on a PC (Windows 10/11).',
+    'tweaks.pcerr': '⛔ Error: LabOpti only works on Windows PCs. Open this page on a computer to download the installer.',
     'tweaks.title': 'Tweaks', 'tweaks.d': 'PC and graphics setup, tips for new players.',
     'soon': 'Coming soon',
     'footer.disclaimer': 'Unofficial project. Not affiliated with Facepunch Studios. Rust is a trademark of Facepunch Studios.'
@@ -179,6 +183,18 @@ document.querySelectorAll('img.ico,#rIcon').forEach(i => i.addEventListener('err
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
 document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 setLang(detectLang());
+
+// ===== LabOpti: скачивание только с ПК =====
+const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/i.test(navigator.platform));
+if ($('dlBtn') && IS_MOBILE) {
+  const b = $('dlBtn');
+  b.classList.add('off'); b.setAttribute('aria-disabled', 'true'); b.removeAttribute('download');
+  b.addEventListener('click', e => {
+    e.preventDefault();
+    const er = $('dlErr'); er.hidden = false;
+    er.classList.remove('shake'); void er.offsetWidth; er.classList.add('shake');
+  });
+}
 
 // ===== Design boost: курсор, клики, звёзды =====
 (function(){
