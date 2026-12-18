@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -10,7 +10,7 @@ using Microsoft.Win32;
 class SBtn : Control {
     public SBtn(string t) {
         SetStyle(ControlStyles.SupportsTransparentBackColor | ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-        BackColor = Color.Transparent; Text = t; Height = 48; Cursor = Cursors.Hand; Font = new Font("Segoe UI", 11f, FontStyle.Bold); ForeColor = Color.FromArgb(255, 230, 128);
+        BackColor = Color.Transparent; Text = t; Height = 48; Cursor = Cursors.Hand; Font = new Font("Arial Black", 11f); ForeColor = Color.FromArgb(255, 230, 128);
     }
     bool hov;
     protected override void OnMouseEnter(EventArgs e) { hov = true; Invalidate(); base.OnMouseEnter(e); }
@@ -55,8 +55,8 @@ class Setup : Form {
     }
     public Setup() {
         Text = "LabOpti — установка"; ClientSize = new Size(520, 340); StartPosition = FormStartPosition.CenterScreen; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false;
-        BackColor = Color.FromArgb(6, 6, 8); ForeColor = Color.FromArgb(255, 248, 225); Font = new Font("Segoe UI", 10f); DoubleBuffered = true;
-        Label logo = new Label(); logo.Text = "LabOpti"; logo.Font = new Font("Segoe UI", 28f, FontStyle.Bold); logo.ForeColor = Color.FromArgb(255, 212, 0); logo.BackColor = Color.Transparent; logo.AutoSize = true; logo.Location = new Point(30, 20); Controls.Add(logo);
+        BackColor = Color.FromArgb(6, 6, 8); ForeColor = Color.FromArgb(255, 248, 225); Font = new Font("Arial", 10f, FontStyle.Bold); DoubleBuffered = true;
+        Label logo = new Label(); logo.Text = "LabOpti"; logo.Font = new Font("Arial Black", 28f); logo.ForeColor = Color.FromArgb(255, 212, 0); logo.BackColor = Color.Transparent; logo.AutoSize = true; logo.Location = new Point(30, 20); Controls.Add(logo);
         Label s = new Label(); s.Text = "Твикер для игр и Windows. Установщик скопирует программу в Program Files и создаст ярлыки."; s.ForeColor = Color.FromArgb(207, 198, 166); s.BackColor = Color.Transparent; s.Size = new Size(460, 50); s.Location = new Point(34, 90); Controls.Add(s);
         desk = new CheckBox(); desk.Text = "Создать ярлык на рабочем столе"; desk.Checked = true; desk.AutoSize = true; desk.Location = new Point(36, 150); desk.ForeColor = Color.FromArgb(255, 248, 225); desk.BackColor = Color.Transparent; Controls.Add(desk);
         info = new Label(); info.ForeColor = Color.FromArgb(255, 217, 90); info.BackColor = Color.Transparent; info.Size = new Size(460, 40); info.Location = new Point(34, 190); Controls.Add(info);

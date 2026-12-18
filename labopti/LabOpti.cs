@@ -143,7 +143,7 @@ class GPanel : Panel {
 class GBtn : Control {
     public GBtn(string t) {
         SetStyle(ControlStyles.SupportsTransparentBackColor | ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-        BackColor = Color.Transparent; Text = t; Height = 44; Cursor = Cursors.Hand; Font = new Font("Segoe UI", 10f, FontStyle.Bold); ForeColor = Theme.YLight;
+        BackColor = Color.Transparent; Text = t; Height = 44; Cursor = Cursors.Hand; Font = new Font("Arial Black", 10f); ForeColor = Theme.YLight;
     }
     bool hov, down;
     protected override void OnMouseEnter(EventArgs e) { hov = true; Invalidate(); base.OnMouseEnter(e); }
@@ -222,7 +222,7 @@ class MainForm : Form {
     Panel list;
     public MainForm() {
         Text = "LabOpti"; ClientSize = new Size(1100, 820); StartPosition = FormStartPosition.CenterScreen; DoubleBuffered = true; ResizeRedraw = true;
-        BackColor = Color.FromArgb(6, 6, 8); ForeColor = Theme.Text; Font = new Font("Segoe UI", 10f);
+        BackColor = Color.FromArgb(6, 6, 8); ForeColor = Theme.Text; Font = new Font("Arial", 10f, FontStyle.Bold);
         SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint, true);
         MinimumSize = new Size(760, 560); Opacity = 0;
         Theme.Build(ClientSize);
@@ -232,13 +232,13 @@ class MainForm : Form {
         HashSet<string> on = applied;
         if (File.Exists(stateFile)) foreach (string l in File.ReadAllLines(stateFile)) on.Add(l);
 
-        Label logo = new Label(); logo.Text = "LabOpti"; logo.Font = new Font("Segoe UI", 26f, FontStyle.Bold); logo.ForeColor = Theme.Y; logo.BackColor = Color.Transparent; logo.AutoSize = true; logo.Location = new Point(28, 10); Controls.Add(logo);
+        Label logo = new Label(); logo.Text = "LabOpti"; logo.Font = new Font("Arial Black", 26f); logo.ForeColor = Theme.Y; logo.BackColor = Color.Transparent; logo.AutoSize = true; logo.Location = new Point(28, 10); Controls.Add(logo);
         Label sub = new Label(); sub.Text = "Твикер для игр и Windows · RustLab"; sub.ForeColor = Theme.Muted; sub.BackColor = Color.Transparent; sub.AutoSize = true; sub.Location = new Point(33, 66); Controls.Add(sub);
 
-        GBtn b1 = new GBtn("Точка восстановления"); b1.Width = 214; b1.Location = new Point(24, 98); Controls.Add(b1);
-        GBtn b2 = new GBtn("Включить рекомендованные"); b2.Width = 244; b2.Location = new Point(246, 98); Controls.Add(b2);
-        GBtn b3 = new GBtn("Очистить временные файлы"); b3.Width = 254; b3.Location = new Point(498, 98); Controls.Add(b3);
-        GBtn bA = new GBtn("Применить"); bA.Width = 244; bA.Height = 54; bA.Font = new Font("Segoe UI", 11f, FontStyle.Bold); bA.Location = new Point(ClientSize.Width - 264, ClientSize.Height - 94); bA.Anchor = AnchorStyles.Bottom | AnchorStyles.Right; Controls.Add(bA);
+        GBtn b1 = new GBtn("Точка восстановления"); b1.Width = 250; b1.Location = new Point(24, 98); Controls.Add(b1);
+        GBtn b2 = new GBtn("Включить рекомендованные"); b2.Width = 300; b2.Location = new Point(282, 98); Controls.Add(b2);
+        GBtn b3 = new GBtn("Очистить временные файлы"); b3.Width = 300; b3.Location = new Point(590, 98); Controls.Add(b3);
+        GBtn bA = new GBtn("Применить"); bA.Width = 244; bA.Height = 54; bA.Font = new Font("Arial Black", 11f); bA.Location = new Point(ClientSize.Width - 264, ClientSize.Height - 94); bA.Anchor = AnchorStyles.Bottom | AnchorStyles.Right; Controls.Add(bA);
         bA.Click += delegate { ApplyAll(); };
 
         list = new GPanel(); list.AutoScroll = true; list.Location = new Point(20, 154); list.Size = new Size(ClientSize.Width - 40, ClientSize.Height - 254);
@@ -249,7 +249,7 @@ class MainForm : Form {
         for (int i = 0; i < tws.Count; i++) {
             Tw t = tws[i]; int idx = i;
             Card c = new Card(); c.Location = new Point(0, y); c.Size = new Size(list.Width - 24, 80); c.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            Label n = new Label(); n.Text = t.Name + (t.Rec ? "  ★" : ""); n.Font = new Font("Segoe UI", 11.5f, FontStyle.Bold); n.ForeColor = Theme.Text; n.BackColor = Color.Transparent; n.AutoSize = true; n.Location = new Point(22, 14); c.Controls.Add(n);
+            Label n = new Label(); n.Text = t.Name + (t.Rec ? "  ★" : ""); n.Font = new Font("Arial Black", 11.5f); n.ForeColor = Theme.Text; n.BackColor = Color.Transparent; n.AutoSize = true; n.Location = new Point(22, 14); c.Controls.Add(n);
             Label d = new Label(); d.Text = t.Desc; d.ForeColor = Theme.Muted; d.BackColor = Color.Transparent; d.AutoSize = false; d.Size = new Size(c.Width - 120, 34); d.Location = new Point(22, 38); d.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right; c.Controls.Add(d);
             Toggle tg = new Toggle(); tg.Location = new Point(c.Width - 96, 22); tg.Anchor = AnchorStyles.Top | AnchorStyles.Right; tg.Set(on.Contains(t.Name)); c.Lit = tg.Checked;
             tg.Changed += delegate { if (!IsAdmin()) { togs[idx].Set(!togs[idx].Checked); AdminErr(); return; } status.Text = "Изменения отмечены, но не применены. Нажмите «Применить»."; };
