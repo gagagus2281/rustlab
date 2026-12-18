@@ -277,17 +277,12 @@ function renderHeader() {
   const a = p => PAGE === p ? ' class="on"' : '';
   $('top').className = 'top glass';
   $('top').innerHTML =
-    `<span class="fxwrap"><button type="button" id="fxBtn" class="fx" aria-label="Design mode"></button></span>` +
+    `<span></span>` +
     `<a class="home${PAGE === 'home' ? ' on' : ''}" href="index.html" aria-label="Home">${HOUSE}</a>` +
     `<div class="right"><a class="dc" target="_blank" rel="noopener" href="${CONFIG.discord}" aria-label="Discord">${DISCORD}</a>` +
     `<div class="lang"><button data-lang="ru">RU</button><button data-lang="en">EN</button></div></div>`;
   document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
-  fxPaint();
-  $('fxBtn').addEventListener('click', () => { localStorage.setItem('fx', document.documentElement.classList.contains('lite') ? 'pretty' : 'lite'); location.reload(); });
 }
-const FX_PRETTY = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9z"/><path d="M19 14l.9 2.1L22 17l-2.1.9L19 20l-.9-2.1L16 17l2.1-.9zM5 15l.7 1.6 1.6.7-1.6.7L5 19.6l-.7-1.6-1.6-.7 1.6-.7z"/></svg>';
-const FX_LITE = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M13.5 2L4 13.5h6.5L9 22l10-12.5h-6.6z"/></svg>';
-function fxPaint() { const b = $('fxBtn'); if (!b) return; const lite = document.documentElement.classList.contains('lite'); b.innerHTML = lite ? FX_LITE : FX_PRETTY; b.classList.toggle('isLite', lite); b.title = LANG === 'en' ? (lite ? 'Performance mode — tap for full design' : 'Full design — tap for performance mode') : (lite ? 'Быстрый режим — нажми для красивого дизайна' : 'Красивый дизайн — нажми для быстрого режима'); }
 
 // ===== Рейд =====
 function renderRaid() {
@@ -390,10 +385,8 @@ if ($('dlBtn') && IS_MOBILE) {
 }
 
 // ===== Design boost: курсор, клики, звёзды =====
-const FX_SAVED = localStorage.getItem('fx');
-const MOBILE = FX_SAVED === 'lite';
-if (MOBILE) document.documentElement.classList.add('lite');
-fxPaint();
+const MOBILE = true;
+document.documentElement.classList.add('lite');
 (function(){
   if(matchMedia('(hover:hover) and (pointer:fine)').matches){
   const glow=document.createElement('div');glow.id='cursorGlow';
