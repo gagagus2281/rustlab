@@ -240,9 +240,12 @@ if ($('dlBtn') && IS_MOBILE) {
   document.body.append(cv,hill,g);
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   const x=cv.getContext('2d');let W,H,F=[];
-  const N=innerWidth<700?60:140;
+  const N=innerWidth<700?55:120;
+  // спрайты шестиконечных снежинок (рисуются один раз, потом просто копируются — быстро)
+  function flake(col,glow){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.translate(32,32);g.strokeStyle=col;g.lineWidth=3;g.lineCap='round';g.shadowColor=glow;g.shadowBlur=8;for(let i=0;i<6;i++){g.beginPath();g.moveTo(0,0);g.lineTo(0,-24);g.moveTo(0,-10);g.lineTo(-7,-17);g.moveTo(0,-10);g.lineTo(7,-17);g.moveTo(0,-17);g.lineTo(-5,-22);g.moveTo(0,-17);g.lineTo(5,-22);g.stroke();g.rotate(Math.PI/3);}return c;}
+  const SW=flake('#ffffff','#ffffff'),SG=flake('#ffd400','#ffb300');
   function size(){const r=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*r;cv.height=H*r;x.setTransform(r,0,0,r,0,0);}
-  function mk(top){return{x:Math.random()*W,y:top?-10:Math.random()*H,r:.8+Math.random()*2.6,s:.4+Math.random()*1.1,w:Math.random()*6.28,a:.4+Math.random()*.6,gold:Math.random()<.18}}
+  function mk(top){const k=Math.random()<.55,r=k?6+Math.random()*16:.8+Math.random()*2.2;return{k,r,x:Math.random()*W,y:top?-30:Math.random()*H,s:.3+r*.05+Math.random()*.7,w:Math.random()*6.28,a:k?.35+Math.random()*.5:.4+Math.random()*.6,gold:Math.random()<.18,rot:Math.random()*6.28,vr:(Math.random()-.5)*.03}}
   size();addEventListener('resize',size);
   for(let i=0;i<N;i++)F.push(mk(false));
   let mx=0;addEventListener('mousemove',e=>{mx=(e.clientX/W-.5)*.8});
@@ -251,6 +254,8 @@ if ($('dlBtn') && IS_MOBILE) {
     for(const f of F){
       f.y+=f.s;f.w+=.02;f.x+=Math.sin(f.w)*.5+mx;
       if(f.y>H+10||f.x<-20||f.x>W+20)Object.assign(f,mk(true));
+      f.rot+=f.vr;
+      if(f.k){x.save();x.shadowBlur=0;x.globalAlpha=f.a;x.translate(f.x,f.y);x.rotate(f.rot);x.drawImage(f.gold?SG:SW,-f.r,-f.r,f.r*2,f.r*2);x.restore();continue;}
       x.beginPath();x.arc(f.x,f.y,f.r,0,6.28);
       x.fillStyle=f.gold?'rgba(255,215,60,'+f.a+')':'rgba(255,255,255,'+f.a+')';
       x.shadowColor=f.gold?'#ffd400':'#fff';x.shadowBlur=f.r*3;x.fill();
