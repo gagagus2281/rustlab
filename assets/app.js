@@ -380,6 +380,8 @@ if ($('dlBtn') && IS_MOBILE) {
 }
 
 // ===== Design boost: курсор, клики, звёзды =====
+const MOBILE = matchMedia('(hover:none),(pointer:coarse),(max-width:700px)').matches;
+if (MOBILE) document.documentElement.classList.add('lite');
 (function(){
   if(matchMedia('(hover:hover) and (pointer:fine)').matches){
   const glow=document.createElement('div');glow.id='cursorGlow';
@@ -397,7 +399,7 @@ if ($('dlBtn') && IS_MOBILE) {
   const cols=['#ffd400','#ffb300','#ffe680','#ffffff'];
   addEventListener('click',e=>{
     const ring=document.createElement('div');ring.className='ring';ring.style.left=e.clientX+'px';ring.style.top=e.clientY+'px';document.body.appendChild(ring);setTimeout(()=>ring.remove(),700);
-    for(let i=0;i<14;i++){
+    for(let i=0;i<(MOBILE?6:14);i++){
       const s=document.createElement('div');s.className='spark';
       const a=Math.random()*Math.PI*2,d=40+Math.random()*60;
       s.style.left=e.clientX+'px';s.style.top=e.clientY+'px';
@@ -406,7 +408,7 @@ if ($('dlBtn') && IS_MOBILE) {
       document.body.appendChild(s);setTimeout(()=>s.remove(),800);
     }
   });
-  for(let i=0;i<50;i++){
+  for(let i=0;i<(MOBILE?0:50);i++){
     const s=document.createElement('div');s.className='star';
     s.style.left=Math.random()*100+'vw';s.style.top=Math.random()*100+'vh';
     s.style.animationDelay=(-Math.random()*4)+'s';s.style.animationDuration=(3+Math.random()*4)+'s';
@@ -423,27 +425,35 @@ if ($('dlBtn') && IS_MOBILE) {
   document.body.append(cv,hill,g);
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   const x=cv.getContext('2d');let W,H,F=[];
-  const N=innerWidth<700?55:120;
+  const N=MOBILE?32:110;
   // спрайты шестиконечных снежинок (рисуются один раз, потом просто копируются — быстро)
   function flake(col,glow){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.translate(32,32);g.strokeStyle=col;g.lineWidth=3;g.lineCap='round';g.shadowColor=glow;g.shadowBlur=8;for(let i=0;i<6;i++){g.beginPath();g.moveTo(0,0);g.lineTo(0,-24);g.moveTo(0,-10);g.lineTo(-7,-17);g.moveTo(0,-10);g.lineTo(7,-17);g.moveTo(0,-17);g.lineTo(-5,-22);g.moveTo(0,-17);g.lineTo(5,-22);g.stroke();g.rotate(Math.PI/3);}return c;}
   const SW=flake('#ffffff','#ffffff'),SG=flake('#ffd400','#ffb300');
-  function size(){const r=Math.min(devicePixelRatio||1,2);W=document.documentElement.clientWidth||innerWidth;H=innerHeight;cv.style.setProperty('width',W+'px','important');cv.style.setProperty('height',H+'px','important');cv.style.setProperty('max-width','none','important');cv.width=Math.round(W*r);cv.height=Math.round(H*r);x.setTransform(r,0,0,r,0,0);}
+  // точки снега тоже заранее нарисованы со свечением — без shadowBlur в каждом кадре
+  function dot(col){const c=document.createElement('canvas');c.width=c.height=24;const g=c.getContext('2d');const gr=g.createRadialGradient(12,12,0,12,12,12);gr.addColorStop(0,col);gr.addColorStop(.35,col);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,24,24);return c;}
+  const DW=dot('#ffffff'),DG=dot('#ffd73c');
+  function size(){const r=MOBILE?1:Math.min(devicePixelRatio||1,1.5);W=document.documentElement.clientWidth||innerWidth;H=innerHeight;cv.style.setProperty('width',W+'px','important');cv.style.setProperty('height',H+'px','important');cv.style.setProperty('max-width','none','important');cv.width=Math.round(W*r);cv.height=Math.round(H*r);x.setTransform(r,0,0,r,0,0);}
   addEventListener('orientationchange',()=>setTimeout(size,200));if(window.visualViewport)visualViewport.addEventListener('resize',()=>size());
   function mk(top){const k=Math.random()<.55,r=k?6+Math.random()*16:.8+Math.random()*2.2;return{k,r,x:Math.random()*W,y:top?-30:Math.random()*H,s:.3+r*.05+Math.random()*.7,w:Math.random()*6.28,a:k?.35+Math.random()*.5:.4+Math.random()*.6,gold:Math.random()<.18,rot:Math.random()*6.28,vr:(Math.random()-.5)*.03}}
   size();addEventListener('resize',size);
   for(let i=0;i<N;i++)F.push(mk(false));
   let mx=0;addEventListener('mousemove',e=>{mx=(e.clientX/W-.5)*.8});
-  (function tick(){
-    x.clearRect(0,0,W,H);
-    for(const f of F){
-      f.y+=f.s;f.w+=.02;f.x+=Math.sin(f.w)*.5+mx;
-      if(f.y>H+10||f.x<-20||f.x>W+20)Object.assign(f,mk(true));
-      f.rot+=f.vr;
-      if(f.k){x.save();x.shadowBlur=0;x.globalAlpha=f.a;x.translate(f.x,f.y);x.rotate(f.rot);x.drawImage(f.gold?SG:SW,-f.r,-f.r,f.r*2,f.r*2);x.restore();continue;}
-      x.beginPath();x.arc(f.x,f.y,f.r,0,6.28);
-      x.fillStyle=f.gold?'rgba(255,215,60,'+f.a+')':'rgba(255,255,255,'+f.a+')';
-      x.shadowColor=f.gold?'#ffd400':'#fff';x.shadowBlur=f.r*3;x.fill();
-    }
+  // на телефоне 30 кадров/с; во фоновой вкладке анимация стоит
+  const STEP=MOBILE?1000/30:0;let last=0,run=true;
+  document.addEventListener('visibilitychange',()=>{run=!document.hidden;if(run)requestAnimationFrame(tick);});
+  function tick(now){
+    if(!run)return;
     requestAnimationFrame(tick);
-  })();
+    if(STEP&&now-last<STEP)return;
+    const k=last?Math.min((now-last)/16.7,3):1;last=now;
+    x.setTransform(x.getTransform().a,0,0,x.getTransform().a,0,0);x.globalAlpha=1;x.clearRect(0,0,W,H);
+    for(const f of F){
+      f.y+=f.s*k;f.w+=.02*k;f.x+=(Math.sin(f.w)*.5+mx)*k;
+      if(f.y>H+30||f.x<-30||f.x>W+30)Object.assign(f,mk(true));
+      f.rot+=f.vr*k;x.globalAlpha=f.a;
+      if(f.k){const c=Math.cos(f.rot)*f.r,s=Math.sin(f.rot)*f.r,d=x.getTransform().a;x.setTransform(c/32*d,s/32*d,-s/32*d,c/32*d,f.x*d,f.y*d);x.drawImage(f.gold?SG:SW,-32,-32);x.setTransform(d,0,0,d,0,0);continue;}
+      const R=f.r*3;x.drawImage(f.gold?DG:DW,f.x-R,f.y-R,R*2,R*2);
+    }
+  }
+  requestAnimationFrame(tick);
 })();
