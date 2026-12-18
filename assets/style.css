@@ -217,3 +217,10 @@ h1,h2,h3,.hero h1,.brand,.logo,.btn,.lang button,.row.head,.row .n,.soon,.stat b
 .ny{position:fixed;bottom:0;left:0;right:0;height:70px;pointer-events:none;z-index:-1;background:radial-gradient(60% 100% at 20% 100%,rgba(255,255,255,.14),transparent 70%),radial-gradient(50% 100% at 75% 100%,rgba(255,255,255,.1),transparent 70%)}
 @media(max-width:700px){.garland i:nth-child(n+11){display:none}}
 @media(prefers-reduced-motion:reduce){.garland i{animation:none}}
+
+/* ===== Главные кнопки на главной: сплошной жёлтый, свечение по бокам, крупный жирный шрифт ===== */
+.cta .btn{background:linear-gradient(180deg,#ffe74d 0%,#ffd400 55%,#ffb800 100%);color:#0b0b0b;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;text-shadow:none;font-family:var(--heavy);font-weight:900;font-size:1.35rem;letter-spacing:.01em;padding:18px 40px;box-shadow:-16px 0 30px -6px rgba(255,212,0,.8),16px 0 30px -6px rgba(255,212,0,.8),inset 0 2px 0 rgba(255,255,255,.55),inset 0 -3px 0 rgba(0,0,0,.18),0 8px 20px rgba(0,0,0,.5);animation:sideGlow 2.4s ease-in-out infinite}
+.cta .btn:hover{background:linear-gradient(180deg,#fff27a 0%,#ffdd1a 55%,#ffc400 100%);color:#000;border:0;transform:translateY(-3px) scale(1.03)}
+.cta .btn::after{background:linear-gradient(100deg,transparent,rgba(255,255,255,.65),transparent)}
+@keyframes sideGlow{0%,100%{box-shadow:-16px 0 30px -6px rgba(255,212,0,.75),16px 0 30px -6px rgba(255,212,0,.75),inset 0 2px 0 rgba(255,255,255,.55),inset 0 -3px 0 rgba(0,0,0,.18),0 8px 20px rgba(0,0,0,.5)}50%{box-shadow:-26px 0 44px -4px rgba(255,212,0,1),26px 0 44px -4px rgba(255,212,0,1),inset 0 2px 0 rgba(255,255,255,.55),inset 0 -3px 0 rgba(0,0,0,.18),0 8px 20px rgba(0,0,0,.5)}}
+@media(max-width:700px){.cta{gap:18px;padding:0 10px}.cta .btn{font-size:1.3rem;padding:18px 20px}}
