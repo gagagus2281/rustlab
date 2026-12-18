@@ -135,7 +135,7 @@ const CAMS = [
   ['Грузовой корабль', 'Cargo Ship', ['CARGODECK','CARGOBRIDGE','CARGOSTERN','CARGOHOLD1','CARGOHOLD2']],
   ['Подводная лаборатория', 'Underwater Labs', ['LAB','AUXPOWER','BRIG','CANTINA','CAPTAINQUARTER','SECURITYHALL','CREWQUARTERS','LOCKERROOM','INFIRMARY','OPERATIONS','TECHCABINET','HALLWAY','CLASSIFIED'], true]
 ];
-const CAMIMG = ['lor','sor','silo','dome','air','outpost','bandit','rad','','cargo',''];
+const CAMIMG = ['lor','sor','silo','dome','air','outpost','bandit','','','cargo',''];
 function camPrev(i, code) {
   const im = CAMIMG[i];
   return `<div class="cprev">${im ? `<img src="assets/cams/${im}.jpg" alt="" loading="lazy" decoding="async">` : '<b class="nosig">NO SIGNAL</b>'}<span class="rec">● REC</span><span class="clabel">${esc(code)}</span></div>`;
