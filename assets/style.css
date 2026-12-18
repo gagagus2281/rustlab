@@ -278,3 +278,12 @@ h1,h2,h3,.hero h1,.brand,.logo,.btn,.lang button,.row.head,.row .n,.soon,.stat b
 .cprev .nosig{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.35);font:900 1.3rem var(--heavy);letter-spacing:.2em;background:repeating-linear-gradient(45deg,#141416 0 10px,#19191c 10px 20px)}
 .cams-src{opacity:.6}
 @media(max-width:700px){.cprev .clabel{font-size:.75rem}}
+
+/* ===== Переключатель дизайна (возле домика) ===== */
+.top>.fxwrap,.top>span.fxwrap:first-child{display:flex!important;justify-content:flex-end;padding-right:14px}
+.fx{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;cursor:pointer;color:#ffd400;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.22),rgba(255,212,0,.1) 50%,rgba(0,0,0,.25));border:1px solid rgba(255,212,0,.55);box-shadow:0 0 16px rgba(255,212,0,.35);transition:transform .25s,box-shadow .25s}
+.fx:hover{transform:rotate(-12deg) scale(1.08);box-shadow:0 0 26px rgba(255,212,0,.6)}
+.fx svg{filter:drop-shadow(0 0 4px rgba(255,212,0,.8))}
+.fx.isLite{color:#9fe0ff;border-color:rgba(120,200,255,.6);background:#1b2028;box-shadow:none}
+.fx.isLite svg{filter:none}
+@media(max-width:700px){.top>.fxwrap{padding-right:6px}.fx{width:36px;height:36px}.fx svg{width:18px;height:18px}}
