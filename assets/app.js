@@ -244,7 +244,8 @@ if ($('dlBtn') && IS_MOBILE) {
   // спрайты шестиконечных снежинок (рисуются один раз, потом просто копируются — быстро)
   function flake(col,glow){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.translate(32,32);g.strokeStyle=col;g.lineWidth=3;g.lineCap='round';g.shadowColor=glow;g.shadowBlur=8;for(let i=0;i<6;i++){g.beginPath();g.moveTo(0,0);g.lineTo(0,-24);g.moveTo(0,-10);g.lineTo(-7,-17);g.moveTo(0,-10);g.lineTo(7,-17);g.moveTo(0,-17);g.lineTo(-5,-22);g.moveTo(0,-17);g.lineTo(5,-22);g.stroke();g.rotate(Math.PI/3);}return c;}
   const SW=flake('#ffffff','#ffffff'),SG=flake('#ffd400','#ffb300');
-  function size(){const r=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*r;cv.height=H*r;x.setTransform(r,0,0,r,0,0);}
+  function size(){const r=Math.min(devicePixelRatio||1,2);W=document.documentElement.clientWidth||innerWidth;H=innerHeight;cv.style.setProperty('width',W+'px','important');cv.style.setProperty('height',H+'px','important');cv.style.setProperty('max-width','none','important');cv.width=Math.round(W*r);cv.height=Math.round(H*r);x.setTransform(r,0,0,r,0,0);}
+  addEventListener('orientationchange',()=>setTimeout(size,200));if(window.visualViewport)visualViewport.addEventListener('resize',()=>size());
   function mk(top){const k=Math.random()<.55,r=k?6+Math.random()*16:.8+Math.random()*2.2;return{k,r,x:Math.random()*W,y:top?-30:Math.random()*H,s:.3+r*.05+Math.random()*.7,w:Math.random()*6.28,a:k?.35+Math.random()*.5:.4+Math.random()*.6,gold:Math.random()<.18,rot:Math.random()*6.28,vr:(Math.random()-.5)*.03}}
   size();addEventListener('resize',size);
   for(let i=0;i<N;i++)F.push(mk(false));
