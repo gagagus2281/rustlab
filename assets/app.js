@@ -74,6 +74,186 @@ const METHODS = [
 ];
 
 let LANG = 'ru';
+
+Object.assign(I18N.ru, {
+  'nav.breed': 'Скрещивание', 'nav.cams': 'Коды камер',
+  'ex.breed': 'Введите гены своих растений, укажите цель — калькулятор подберёт, что с чем скрестить, и покажет план по шагам.',
+  'ex.cams': 'Все коды камер на монументах с сортировкой. Копирование в один клик — просто вставьте в компьютерную станцию.',
+  'breed.title': 'Помощник скрещивания',
+  'breed.d': 'Добавьте гены растений, которые у вас есть, задайте цель — и получите рецепт: какие клоны посадить вокруг семени и что получится.',
+  'breed.pool': '1. Набор генов', 'breed.ph': 'Например: GGYHXW (можно несколько через пробел или запятую)',
+  'breed.add': 'Добавить', 'breed.clear': 'Очистить', 'breed.demo': 'Пример',
+  'breed.bad': 'Ген — это 6 букв из G, Y, H, W, X. Например: GYGHYX.',
+  'breed.target': '2. Что нужно вырастить', 'breed.go': 'Подобрать рецепт',
+  'breed.how': 'Цель — 6 букв, «?» означает «неважно». Справа — максимум растений-родителей вокруг семени.',
+  'breed.empty': 'Сначала добавьте хотя бы 2 растения.',
+  'breed.res': '3. Рецепты', 'breed.gen': 'Поколение', 'breed.parents': 'Посадите рядом', 'breed.result': 'Результат',
+  'breed.match': 'совпадение', 'breed.rand': 'буква со знаком «?» — случайная из равных',
+  'breed.steps': 'Как скрестить: посадите родителей в плантер вокруг пустой ячейки, затем посадите в неё семя. Когда семя дорастёт до стадии саженца (crossbreed), оно возьмёт самые сильные гены соседей. Срежьте клон и посадите его.',
+  'breed.none': 'Из этого набора цель не получить. Добавьте больше растений с нужными генами.',
+  'breed.got': 'Цель уже есть в наборе!',
+  'g.G': 'рост', 'g.Y': 'урожай', 'g.H': 'стойкость', 'g.W': 'вода', 'g.X': 'ничего',
+  'cams.title': 'Коды камер наблюдения',
+  'cams.d': 'Нажмите на код — он скопируется. Вставьте его в компьютерную станцию (Computer Station). Коды подлодки (Underwater Labs) и военной базы генерируются на каждом сервере — их последние цифры смотрите на терминале на монументе.',
+  'cams.ph': 'Поиск кода…', 'cams.all': 'Все монументы', 'cams.copied': 'Скопировано: ', 'cams.copyall': 'Скопировать все', 'cams.rnd': '+ 4 случайные цифры с терминала'
+});
+Object.assign(I18N.en, {
+  'nav.breed': 'Crossbreeding', 'nav.cams': 'Camera codes',
+  'ex.breed': 'Enter your plants\' genes, pick a goal — the calculator finds what to crossbreed and shows a step-by-step plan.',
+  'ex.cams': 'Every monument camera code, sorted. One-click copy — just paste into a Computer Station.',
+  'breed.title': 'Crossbreeding helper',
+  'breed.d': 'Add the genes of plants you have, set a goal and get a recipe: which clones to plant around the seed and what you will get.',
+  'breed.pool': '1. Gene pool', 'breed.ph': 'E.g. GGYHXW (several separated by space or comma)',
+  'breed.add': 'Add', 'breed.clear': 'Clear', 'breed.demo': 'Example',
+  'breed.bad': 'A genome is 6 letters of G, Y, H, W, X. E.g. GYGHYX.',
+  'breed.target': '2. What to grow', 'breed.go': 'Find recipe',
+  'breed.how': 'Goal is 6 letters, "?" means "any". On the right: max parent plants around the seed.',
+  'breed.empty': 'Add at least 2 plants first.',
+  'breed.res': '3. Recipes', 'breed.gen': 'Generation', 'breed.parents': 'Plant next to each other', 'breed.result': 'Result',
+  'breed.match': 'match', 'breed.rand': 'a letter with "?" is random between tied genes',
+  'breed.steps': 'How: plant the parents in a planter around an empty slot, then plant a seed in it. When the seed reaches the sapling (crossbreed) stage it takes the strongest genes from its neighbours. Take a clone and plant it.',
+  'breed.none': 'The goal cannot be reached from this pool. Add more plants with the genes you need.',
+  'breed.got': 'The goal is already in your pool!',
+  'g.G': 'growth', 'g.Y': 'yield', 'g.H': 'hardiness', 'g.W': 'water', 'g.X': 'empty',
+  'cams.title': 'CCTV camera codes',
+  'cams.d': 'Click a code to copy it, then paste into a Computer Station. Underwater Labs and military base codes are generated per server — read their last digits on the terminal at the monument.',
+  'cams.ph': 'Search code…', 'cams.all': 'All monuments', 'cams.copied': 'Copied: ', 'cams.copyall': 'Copy all', 'cams.rnd': '+ 4 random digits from the terminal'
+});
+
+// ===== Коды камер =====
+// [ru, en, коды, генерируемые на сервере]
+const CAMS = [
+  ['Большая нефтевышка', 'Large Oil Rig', ['OILRIG2HELI','OILRIG2DOCK','OILRIG2EXHAUST','OILRIG2L1','OILRIG2L2','OILRIG2L3A','OILRIG2L3B','OILRIG2L4','OILRIG2L5','OILRIG2L6A','OILRIG2L6B','OILRIG2L6C','OILRIG2L6D']],
+  ['Малая нефтевышка', 'Small Oil Rig', ['OILRIG1HELI','OILRIG1DOCK','OILRIG1L1','OILRIG1L2','OILRIG1L3','OILRIG1L4']],
+  ['Ракетная шахта', 'Missile Silo', ['SILOTOWER','SILOMISSILE','SILOSHIPPING','SILOEXIT1','SILOEXIT2']],
+  ['Сфера', 'Dome', ['DOME1','DOMETOP']],
+  ['Аэропорт', 'Airfield', ['AIRFIELDHELIPAD']],
+  ['Мирный город (Outpost)', 'Outpost', ['COMPOUNDSTREET','COMPOUNDCRUDE','COMPOUNDMUSIC','COMPOUNDCHILL']],
+  ['Лагерь бандитов', 'Bandit Camp', ['CASINO','TOWNWEAPONS']],
+  ['Радтаун', 'Radtown', ['RADTOWNHOUSE','RADTOWNSBL','RADTOWNAPARTMENTS']],
+  ['Паромный терминал', 'Ferry Terminal', ['FERRYDOCK','FERRYPARKING','FERRYUTILITIES','FERRYLOGISTICS']],
+  ['Грузовой корабль', 'Cargo Ship', ['CARGODECK','CARGOBRIDGE','CARGOSTERN','CARGOHOLD1','CARGOHOLD2']],
+  ['Подводная лаборатория', 'Underwater Labs', ['LAB','AUXPOWER','BRIG','CANTINA','CAPTAINQUARTER','SECURITYHALL','CREWQUARTERS','LOCKERROOM','INFIRMARY','OPERATIONS','TECHCABINET','HALLWAY','CLASSIFIED'], true]
+];
+function toast(msg) { const el = $('toast'); if (!el) return; el.textContent = msg; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 1600); }
+async function copyText(s) {
+  try { await navigator.clipboard.writeText(s); }
+  catch (_) { const ta = document.createElement('textarea'); ta.value = s; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  toast(t('cams.copied') + (s.length > 40 ? s.slice(0, 40) + '…' : s));
+}
+function renderCams() {
+  const q = ($('cSearch').value || '').trim().toUpperCase(), mon = $('cMon').value;
+  $('cList').innerHTML = CAMS.map((m, i) => {
+    if (mon !== '' && +mon !== i) return '';
+    const codes = m[2].filter(c => !q || c.includes(q) || (m[0] + m[1]).toUpperCase().includes(q));
+    if (!codes.length) return '';
+    return `<div class="card glass cams"><div class="camhead"><h3>${esc(LANG === 'ru' ? m[0] : m[1])} <small>${codes.length}</small></h3>` +
+      (m[3] ? '' : `<button class="btn sm" data-all="${i}" type="button">${t('cams.copyall')}</button>`) + `</div>` +
+      (m[3] ? `<p class="note">${t('cams.rnd')}</p>` : '') +
+      `<div class="codes">` + codes.map(c => `<button class="code" type="button" data-code="${c}">${c}${m[3] ? '<i>####</i>' : ''}</button>`).join('') + `</div></div>`;
+  }).join('');
+}
+function initCams() {
+  const sel = $('cMon');
+  const fill = () => { const v = sel.value; sel.innerHTML = `<option value="">${t('cams.all')}</option>` + CAMS.map((m, i) => `<option value="${i}">${esc(LANG === 'ru' ? m[0] : m[1])}</option>`).join(''); sel.value = v; renderCams(); };
+  initCams.fill = fill;
+  $('cSearch').addEventListener('input', renderCams); sel.addEventListener('input', renderCams);
+  $('cList').addEventListener('click', e => {
+    const b = e.target.closest('[data-code]'); if (b) { copyText(b.dataset.code); b.classList.add('ok'); setTimeout(() => b.classList.remove('ok'), 700); return; }
+    const a = e.target.closest('[data-all]'); if (a) copyText(CAMS[+a.dataset.all][2].join('\n'));
+  });
+}
+
+// ===== Скрещивание =====
+// Механика Rust: у семени в каждой из 6 позиций побеждает ген с наибольшим суммарным весом среди соседей.
+// Красные (W, X) весят 1.0, зелёные (G, Y, H) — 0.6. При равенстве — случайный из лидеров.
+const GW = { G: .6, Y: .6, H: .6, W: 1, X: 1 };
+let POOL = JSON.parse(localStorage.getItem('breedPool') || '[]');
+const geneHtml = s => [...s].map(c => `<span class="g g${c === '?' ? 'Q' : c}">${c}</span>`).join('');
+function crossSlot(parents, k) {
+  const w = {}; for (const p of parents) w[p[k]] = (w[p[k]] || 0) + GW[p[k]];
+  const max = Math.max(...Object.values(w));
+  return Object.keys(w).filter(g => Math.abs(w[g] - max) < 1e-9);
+}
+function cross(parents) { const r = []; for (let k = 0; k < 6; k++) r.push(crossSlot(parents, k)); return r; }
+function matchProb(res, target) {
+  let p = 1, m = 0;
+  for (let k = 0; k < 6; k++) { if (target[k] === '?') { m++; continue; } const opts = res[k]; const hit = opts.includes(target[k]) ? 1 / opts.length : 0; p *= hit; m += hit; }
+  return { p, m };
+}
+function multisets(n, size, start = 0, cur = [], out = []) {
+  if (cur.length === size) { out.push(cur.slice()); return out; }
+  for (let i = start; i < n; i++) { cur.push(i); multisets(n, size, i, cur, out); cur.pop(); }
+  return out;
+}
+function solve(pool, target, maxP) {
+  if (pool.some(g => [...target].every((c, k) => c === '?' || c === g[k]))) return { done: true };
+  const best = (genes) => {
+    const all = [];
+    for (let s = 2; s <= maxP; s++) for (const ix of multisets(genes.length, s)) {
+      if (new Set(ix).size < 2) continue;
+      const ps = ix.map(i => genes[i]); const res = cross(ps); const sc = matchProb(res, target);
+      all.push({ ps, res, ...sc });
+    }
+    all.sort((a, b) => b.p - a.p || b.m - a.m || a.ps.length - b.ps.length);
+    return all;
+  };
+  const g1 = best(pool.slice(0, 14));
+  const plans = g1.slice(0, 3).map(r => ({ steps: [r], p: r.p, m: r.m }));
+  if (!g1.length || g1[0].p < 1) {
+    // второе поколение: берём лучшие детерминированные результаты первого шага и скрещиваем снова
+    const seen = new Set(pool), extra = [];
+    for (const r of g1) { if (r.res.some(o => o.length > 1)) continue; const s = r.res.map(o => o[0]).join(''); if (!seen.has(s)) { seen.add(s); extra.push({ s, r }); } if (extra.length >= 6) break; }
+    if (extra.length) {
+      const pool2 = pool.slice(0, 10).concat(extra.map(e => e.s));
+      for (const r of best(pool2).slice(0, 40)) {
+        const need = r.ps.map(g => extra.find(e => e.s === g)).filter(Boolean);
+        if (!need.length) continue;
+        plans.push({ steps: [...new Map(need.map(e => [e.s, e.r])).values(), r], p: r.p, m: r.m });
+        if (plans.length > 8) break;
+      }
+    }
+  }
+  plans.sort((a, b) => b.p - a.p || b.m - a.m || a.steps.length - b.steps.length);
+  const uniq = [], keys = new Set();
+  for (const pl of plans) { const k = pl.steps.map(s => s.ps.join('+')).join('|'); if (!keys.has(k)) { keys.add(k); uniq.push(pl); } }
+  return { plans: uniq.slice(0, 4) };
+}
+function renderPool() {
+  localStorage.setItem('breedPool', JSON.stringify(POOL));
+  $('bPool').innerHTML = POOL.map((g, i) => `<div class="pg"><small>#${i + 1}</small>${geneHtml(g)}<button type="button" class="x" data-del="${i}" aria-label="del">×</button></div>`).join('');
+}
+function runBreed() {
+  const out = $('bOut'), target = ($('bTarget').value || '').toUpperCase().replace(/[^GYHWX?]/g, '');
+  if (POOL.length < 2) { out.innerHTML = `<p class="note">${t('breed.empty')}</p>`; return; }
+  if (target.length !== 6) { out.innerHTML = `<p class="note">${t('breed.bad')}</p>`; return; }
+  const r = solve(POOL, target, +$('bMax').value);
+  if (r.done) { out.innerHTML = `<div class="card glass"><h3>✔ ${t('breed.got')}</h3></div>`; return; }
+  const ok = r.plans.filter(p => p.m > 0);
+  if (!ok.length || ok[0].p === 0 && ok[0].m < 3) { out.innerHTML = `<div class="card glass"><p>${t('breed.none')}</p></div>`; return; }
+  out.innerHTML = `<h3>${t('breed.res')}</h3>` + ok.map((pl, n) => `<div class="card glass recipe">` +
+    `<div class="camhead"><h3>#${n + 1}</h3><span class="soon">${Math.round(pl.p * 100)}% · ${pl.m.toFixed(1).replace('.0', '')}/6 ${t('breed.match')}</span></div>` +
+    pl.steps.map((s, i) => `<div class="step"><small>${t('breed.gen')} ${i + 1} — ${t('breed.parents')}:</small>` +
+      `<div class="pars">${s.ps.map(geneHtml).map(h => `<div class="pg">${h}</div>`).join('')}</div>` +
+      `<small>${t('breed.result')}:</small><div class="pg res">${s.res.map(o => o.length > 1 ? `<span class="g gQ" title="${o.join('/')}">?</span>` : geneHtml(o[0])).join('')}</div></div>`).join('') +
+    `</div>`).join('') + `<p class="note">${t('breed.steps')}<br>${t('breed.rand')}</p>`;
+}
+function initBreed() {
+  const add = s => {
+    const items = s.toUpperCase().split(/[\s,;]+/).filter(Boolean);
+    const bad = items.filter(g => !/^[GYHWX]{6}$/.test(g));
+    $('bNote').textContent = bad.length ? t('breed.bad') : '';
+    items.filter(g => /^[GYHWX]{6}$/.test(g)).forEach(g => { if (!POOL.includes(g)) POOL.push(g); });
+    renderPool();
+  };
+  $('bForm').addEventListener('submit', e => { e.preventDefault(); add($('bInput').value); $('bInput').value = ''; });
+  $('bPool').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (b) { POOL.splice(+b.dataset.del, 1); renderPool(); } });
+  $('bClear').addEventListener('click', () => { POOL = []; renderPool(); $('bOut').innerHTML = ''; });
+  $('bDemo').addEventListener('click', () => { add('GYGHYX XGHXGX YGYXWG HGYWGH GGXYXW WYHGGY XHGYGG'); $('bTarget').value = 'GGGYYY'; runBreed(); });
+  $('bGo').addEventListener('click', runBreed);
+  $('bTarget').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^GYHWX?]/g, ''); });
+  renderPool();
+}
 const PAGE = document.body.dataset.page || 'home';
 const t = k => I18N[LANG][k] || k;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -173,9 +353,12 @@ function setLang(lang) {
   document.title = CONFIG.siteName + ' — ' + I18N[lang]['nav.' + PAGE] ;
   if (PAGE === 'home') document.title = CONFIG.siteName + ' — ' + I18N[lang]['hero.title'];
   fillTargets(); renderRaid();
+  if (initCams.fill) initCams.fill();
 }
 
 renderHeader();
+if (PAGE === 'breed') initBreed();
+if (PAGE === 'cams') initCams();
 if ($('siteName')) $('siteName').textContent = CONFIG.siteName;
 if ($('pForm')) $('pForm').addEventListener('submit', searchPlayer);
 ['rTarget', 'rQty'].forEach(id => $(id) && $(id).addEventListener('input', renderRaid));

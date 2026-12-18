@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>RustLab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Manrope:wght@400;600;800&family=Unbounded:wght@600;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="breed">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header id="top"></header>
+  <main>
+    <section class="reveal">
+      <h2 data-i18n="breed.title"></h2>
+      <p class="note" data-i18n="breed.d"></p>
+      <div class="card glass">
+        <h3 data-i18n="breed.pool"></h3>
+        <form id="bForm" class="filters">
+          <input id="bInput" autocomplete="off" maxlength="80" data-i18n-ph="breed.ph">
+          <button class="btn" type="submit" data-i18n="breed.add"></button>
+        </form>
+        <p class="note" id="bNote"></p>
+        <div id="bPool" class="pool"></div>
+        <div class="plinks"><button class="btn sm" id="bClear" type="button" data-i18n="breed.clear"></button><button class="btn sm" id="bDemo" type="button" data-i18n="breed.demo"></button></div>
+      </div>
+      <div class="card glass">
+        <h3 data-i18n="breed.target"></h3>
+        <div class="filters">
+          <input id="bTarget" autocomplete="off" maxlength="6" value="GGGYYY">
+          <select id="bMax"><option value="2">≤ 2</option><option value="3">≤ 3</option><option value="4" selected>≤ 4</option><option value="5">≤ 5</option></select>
+          <button class="btn" id="bGo" type="button" data-i18n="breed.go"></button>
+        </div>
+        <p class="note" data-i18n="breed.how"></p>
+      </div>
+      <div id="bOut"></div>
+      <p class="note legend"><span class="g gG">G</span> <span data-i18n="g.G"></span> <span class="g gY">Y</span> <span data-i18n="g.Y"></span> <span class="g gH">H</span> <span data-i18n="g.H"></span> <span class="g gW">W</span> <span data-i18n="g.W"></span> <span class="g gX">X</span> <span data-i18n="g.X"></span></p>
+    </section>
+  </main>
+  <footer><p data-i18n="footer.disclaimer"></p></footer>
+  <script src="assets/app.js"></script>
+</body>
+</html>
