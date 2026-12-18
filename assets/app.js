@@ -391,7 +391,7 @@ if ($('dlBtn') && IS_MOBILE) {
 
 // ===== Design boost: курсор, клики, звёзды =====
 const FX_SAVED = localStorage.getItem('fx');
-const MOBILE = FX_SAVED ? FX_SAVED === 'lite' : matchMedia('(hover:none),(pointer:coarse),(max-width:700px)').matches;
+const MOBILE = FX_SAVED === 'lite';
 if (MOBILE) document.documentElement.classList.add('lite');
 fxPaint();
 (function(){

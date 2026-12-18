@@ -287,3 +287,8 @@ h1,h2,h3,.hero h1,.brand,.logo,.btn,.lang button,.row.head,.row .n,.soon,.stat b
 .fx.isLite{color:#9fe0ff;border-color:rgba(120,200,255,.6);background:#1b2028;box-shadow:none}
 .fx.isLite svg{filter:none}
 @media(max-width:700px){.top>.fxwrap{padding-right:6px}.fx{width:36px;height:36px}.fx svg{width:18px;height:18px}}
+
+/* красный значок красивого режима */
+.fx:not(.isLite){color:#ff3b30;border-color:rgba(255,59,48,.6);background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.2),rgba(255,59,48,.14) 50%,rgba(0,0,0,.25));box-shadow:0 0 16px rgba(255,59,48,.4)}
+.fx:not(.isLite):hover{box-shadow:0 0 26px rgba(255,59,48,.7)}
+.fx:not(.isLite) svg{filter:drop-shadow(0 0 4px rgba(255,59,48,.85))}
