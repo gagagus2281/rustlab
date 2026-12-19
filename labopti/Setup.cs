@@ -4,64 +4,220 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-class SBtn : Control {
-    public SBtn(string t) {
-        SetStyle(ControlStyles.SupportsTransparentBackColor | ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-        BackColor = Color.Transparent; Text = t; Height = 48; Cursor = Cursors.Hand; Font = new Font("Arial Black", 11f); ForeColor = Color.FromArgb(255, 230, 128);
+// Палитра и фон в стиле сайта RustLab.
+static class SPalette {
+    public static readonly Color Bg = Color.FromArgb(21, 20, 18);
+    public static readonly Color Ink = Color.FromArgb(250, 244, 233);
+    public static readonly Color Muted = Color.FromArgb(199, 189, 178);
+    public static readonly Color Dim = Color.FromArgb(172, 161, 151);
+    public static readonly Color Line = Color.FromArgb(74, 64, 56);
+    public static readonly Color Rust = Color.FromArgb(255, 128, 89);
+    public static readonly Color RustLight = Color.FromArgb(255, 176, 145);
+    public static readonly Color RustInk = Color.FromArgb(38, 16, 8);
+    public static readonly string TitleFamily = Pick("Bahnschrift", "Segoe UI", "Tahoma");
+    public static readonly string MonoFamily = Pick("Cascadia Mono", "Consolas", "Courier New");
+    public static readonly string BodyFamily = Pick("Segoe UI", "Tahoma");
+    static string Pick(params string[] names) {
+        foreach (string n in names) { try { using (FontFamily f = new FontFamily(n)) { return n; } } catch { } }
+        return FontFamily.GenericSansSerif.Name;
     }
-    bool hov;
-    protected override void OnMouseEnter(EventArgs e) { hov = true; Invalidate(); base.OnMouseEnter(e); }
-    protected override void OnMouseLeave(EventArgs e) { hov = false; Invalidate(); base.OnMouseLeave(e); }
+    public static GraphicsPath Round(RectangleF r, float rad) {
+        GraphicsPath p = new GraphicsPath();
+        float d = rad * 2f;
+        if (d > r.Width) d = r.Width; if (d > r.Height) d = r.Height;
+        if (d <= 0) { p.AddRectangle(r); return p; }
+        p.AddArc(r.X, r.Y, d, d, 180, 90); p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+        p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90); p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+        p.CloseFigure(); return p;
+    }
+}
+
+static class STheme {
+    public static Bitmap Bg;
+    public static void Build(Size s) {
+        if (s.Width <= 0 || s.Height <= 0) return;
+        Bitmap b = new Bitmap(s.Width, s.Height);
+        using (Graphics g = Graphics.FromImage(b)) {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(SPalette.Bg);
+            Glow(g, new RectangleF(s.Width * .36f, -s.Height * .55f, s.Width * .95f, s.Height * 1.15f), Color.FromArgb(74, 97, 66, 49));
+            Glow(g, new RectangleF(-s.Width * .42f, s.Height * .28f, s.Width * 1.05f, s.Height * 1.05f), Color.FromArgb(38, 85, 64, 49));
+            Glow(g, new RectangleF(s.Width * .55f, s.Height * .62f, s.Width * .7f, s.Height * .7f), Color.FromArgb(22, 181, 87, 50));
+        }
+        Bitmap old = Bg; Bg = b; if (old != null) old.Dispose();
+    }
+    static void Glow(Graphics g, RectangleF r, Color c) {
+        using (GraphicsPath p = new GraphicsPath()) {
+            p.AddEllipse(r);
+            using (PathGradientBrush b = new PathGradientBrush(p)) { b.CenterColor = c; b.SurroundColors = new Color[] { Color.FromArgb(0, c) }; g.FillPath(b, p); }
+        }
+    }
+    public static void PaintBg(Control c, Graphics g) {
+        Form f = c.FindForm();
+        if (f == null || Bg == null) { g.Clear(SPalette.Bg); return; }
+        Point o = f.PointToClient(c.PointToScreen(Point.Empty));
+        g.DrawImageUnscaled(Bg, -o.X, -o.Y);
+    }
+}
+
+class SIcon : Control {
+    public SIcon() {
+        SetStyle(ControlStyles.SupportsTransparentBackColor | ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+        BackColor = Color.Transparent; Size = new Size(46, 46);
+    }
+    protected override void OnPaintBackground(PaintEventArgs e) { STheme.PaintBg(this, e.Graphics); }
     protected override void OnPaint(PaintEventArgs e) {
         Graphics g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
-        Rectangle r = new Rectangle(3, 3, Width - 7, Height - 7);
-        Color y = Color.FromArgb(255, 212, 0);
-        using (GraphicsPath p = new GraphicsPath()) {
-            int d = r.Height; p.AddArc(r.X, r.Y, d, d, 90, 180); p.AddArc(r.Right - d, r.Y, d, d, 270, 180); p.CloseFigure();
-            if (hov) using (Pen gl = new Pen(Color.FromArgb(60, y), 5f)) g.DrawPath(gl, p);
-            using (LinearGradientBrush br = new LinearGradientBrush(r, Color.FromArgb(hov ? 75 : 50, y), Color.FromArgb(hov ? 30 : 14, y), 70f)) g.FillPath(br, p);
-            Rectangle hr = new Rectangle(r.X, r.Y, r.Width, r.Height / 2);
-            using (LinearGradientBrush hb = new LinearGradientBrush(hr, Color.FromArgb(40, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f)) {
-                Region old = g.Clip; g.SetClip(p, CombineMode.Intersect); g.FillRectangle(hb, hr); g.Clip = old;
-            }
-            using (Pen pn = new Pen(Color.FromArgb(hov ? 240 : 150, y), 1.2f)) g.DrawPath(pn, p);
+        float s = Math.Min(Width, Height); float k = s / 64f; float ox = (Width - s) / 2f, oy = (Height - s) / 2f;
+        using (GraphicsPath bg = SPalette.Round(new RectangleF(ox + 2 * k, oy + 2 * k, 60 * k, 60 * k), 12 * k)) {
+            using (SolidBrush b = new SolidBrush(Color.FromArgb(16, 22, 20))) g.FillPath(b, bg);
+            using (Pen p = new Pen(Color.FromArgb(84, 64, 57), Math.Max(1.4f, 2 * k))) g.DrawPath(p, bg);
         }
-        TextRenderer.DrawText(g, Text, Font, r, Enabled ? (hov ? Color.White : ForeColor) : Color.Gray, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        PointF[] outer = new PointF[] {
+            new PointF(ox + 14 * k, oy + 49 * k), new PointF(ox + 14 * k, oy + 15 * k), new PointF(ox + 39 * k, oy + 15 * k),
+            new PointF(ox + 48 * k, oy + 24 * k), new PointF(ox + 48 * k, oy + 36 * k), new PointF(ox + 42 * k, oy + 42 * k),
+            new PointF(ox + 50 * k, oy + 49 * k), new PointF(ox + 37 * k, oy + 49 * k), new PointF(ox + 29 * k, oy + 41 * k),
+            new PointF(ox + 24 * k, oy + 41 * k), new PointF(ox + 24 * k, oy + 49 * k)
+        };
+        PointF[] hole = new PointF[] {
+            new PointF(ox + 24 * k, oy + 24 * k), new PointF(ox + 24 * k, oy + 32 * k), new PointF(ox + 36 * k, oy + 32 * k),
+            new PointF(ox + 39 * k, oy + 29 * k), new PointF(ox + 39 * k, oy + 27 * k), new PointF(ox + 36 * k, oy + 24 * k)
+        };
+        using (GraphicsPath mark = new GraphicsPath(FillMode.Alternate)) {
+            mark.AddPolygon(outer); mark.AddPolygon(hole);
+            using (SolidBrush b = new SolidBrush(Color.FromArgb(255, 114, 72))) g.FillPath(b, mark);
+        }
+    }
+}
+
+class SName : Control {
+    public SName() {
+        SetStyle(ControlStyles.SupportsTransparentBackColor | ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint, true);
+        BackColor = Color.Transparent; Size = new Size(210, 40); Font = new Font(SPalette.TitleFamily, 22f, FontStyle.Bold, GraphicsUnit.Point);
+    }
+    protected override void OnPaintBackground(PaintEventArgs e) { STheme.PaintBg(this, e.Graphics); }
+    protected override void OnPaint(PaintEventArgs e) {
+        Graphics g = e.Graphics;
+        Size a = TextRenderer.MeasureText(g, "Lab", Font, new Size(2000, 100), TextFormatFlags.NoPadding);
+        TextRenderer.DrawText(g, "Lab", Font, new Point(0, 2), SPalette.Ink, Color.Transparent, TextFormatFlags.NoPadding);
+        TextRenderer.DrawText(g, "Opti", Font, new Point(a.Width, 2), SPalette.Rust, Color.Transparent, TextFormatFlags.NoPadding);
+    }
+}
+
+class SKicker : Control {
+    public SKicker(string text) {
+        SetStyle(ControlStyles.SupportsTransparentBackColor | ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint, true);
+        BackColor = Color.Transparent; Text = text; Font = new Font(SPalette.MonoFamily, 8.25f, FontStyle.Bold, GraphicsUnit.Point); Height = 20;
+    }
+    protected override void OnPaintBackground(PaintEventArgs e) { STheme.PaintBg(this, e.Graphics); }
+    protected override void OnPaint(PaintEventArgs e) {
+        Graphics g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
+        using (SolidBrush b = new SolidBrush(SPalette.Rust)) g.FillEllipse(b, 1, (Height - 6) / 2f, 6, 6);
+        TextRenderer.DrawText(g, Text, Font, new Point(15, (Height - 15) / 2), SPalette.RustLight, Color.Transparent, TextFormatFlags.NoPadding);
+    }
+}
+
+// Кнопка в стиле сайта: оранжевая градиентная (Primary) или полупрозрачная с тёплой рамкой.
+class SBtn : Control {
+    public bool Primary;
+    bool hov, down;
+    public SBtn(string t) {
+        SetStyle(ControlStyles.SupportsTransparentBackColor | ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+        BackColor = Color.Transparent; Text = t; Height = 46; Cursor = Cursors.Hand;
+        Font = new Font(SPalette.BodyFamily, 10.5f, FontStyle.Bold, GraphicsUnit.Point);
+    }
+    protected override void OnMouseEnter(EventArgs e) { hov = true; Invalidate(); base.OnMouseEnter(e); }
+    protected override void OnMouseLeave(EventArgs e) { hov = false; down = false; Invalidate(); base.OnMouseLeave(e); }
+    protected override void OnMouseDown(MouseEventArgs e) { if (e.Button == MouseButtons.Left) { down = true; Invalidate(); } base.OnMouseDown(e); }
+    protected override void OnMouseUp(MouseEventArgs e) { down = false; Invalidate(); base.OnMouseUp(e); }
+    protected override void OnEnabledChanged(EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
+    protected override void OnPaintBackground(PaintEventArgs e) { STheme.PaintBg(this, e.Graphics); }
+    protected override void OnPaint(PaintEventArgs e) {
+        Graphics g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
+        RectangleF r = new RectangleF(2, 2, Width - 5, Height - 5);
+        using (GraphicsPath p = SPalette.Round(r, 13)) {
+            if (!Enabled) {
+                using (SolidBrush b = new SolidBrush(Color.FromArgb(255, 30, 26, 23))) g.FillPath(b, p);
+                using (Pen pn = new Pen(Color.FromArgb(90, SPalette.Line), 1f)) g.DrawPath(pn, p);
+            } else if (Primary) {
+                Color c1 = down ? Color.FromArgb(255, 154, 108) : hov ? Color.FromArgb(255, 172, 131) : Color.FromArgb(255, 176, 134);
+                Color c2 = down ? Color.FromArgb(255, 112, 66) : Color.FromArgb(255, 128, 89);
+                using (LinearGradientBrush b = new LinearGradientBrush(new RectangleF(r.X - 1, r.Y - 1, r.Width + 2, r.Height + 2), c1, c2, 12f)) g.FillPath(b, p);
+                using (Pen pn = new Pen(Color.FromArgb(255, 158, 117), 1.1f)) g.DrawPath(pn, p);
+            } else {
+                using (SolidBrush b = new SolidBrush(Color.FromArgb(hov ? 38 : 20, 249, 215, 190))) g.FillPath(b, p);
+                using (Pen pn = new Pen(hov ? SPalette.RustLight : Color.FromArgb(80, 221, 184, 155), 1.1f)) g.DrawPath(pn, p);
+            }
+        }
+        Color tc = !Enabled ? SPalette.Dim : Primary ? SPalette.RustInk : (hov ? SPalette.Ink : Color.FromArgb(238, 228, 216));
+        TextRenderer.DrawText(g, Text, Font, Rectangle.Round(r), tc, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+    }
+}
+
+// Флажок в стиле сайта: тёмный квадрат со скруглением, при выборе — оранжевый с тёмной галочкой.
+class SCheck : Control {
+    public bool Checked;
+    bool hov;
+    public SCheck(string t) {
+        SetStyle(ControlStyles.SupportsTransparentBackColor | ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint, true);
+        BackColor = Color.Transparent; Text = t; Height = 28; Cursor = Cursors.Hand; Font = new Font(SPalette.BodyFamily, 9.5f, FontStyle.Regular, GraphicsUnit.Point);
+    }
+    protected override void OnMouseEnter(EventArgs e) { hov = true; Invalidate(); base.OnMouseEnter(e); }
+    protected override void OnMouseLeave(EventArgs e) { hov = false; Invalidate(); base.OnMouseLeave(e); }
+    protected override void OnClick(EventArgs e) { Checked = !Checked; Invalidate(); base.OnClick(e); }
+    protected override void OnPaintBackground(PaintEventArgs e) { STheme.PaintBg(this, e.Graphics); }
+    protected override void OnPaint(PaintEventArgs e) {
+        Graphics g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
+        RectangleF box = new RectangleF(3, (Height - 22) / 2f, 22, 22);
+        using (GraphicsPath p = SPalette.Round(box, 6.5f)) {
+            if (Checked) {
+                using (LinearGradientBrush b = new LinearGradientBrush(new RectangleF(box.X - 1, box.Y - 1, box.Width + 2, box.Height + 2), Color.FromArgb(255, 176, 134), Color.FromArgb(255, 128, 89), 20f)) g.FillPath(b, p);
+                using (Pen pn = new Pen(Color.FromArgb(255, 158, 117), 1f)) g.DrawPath(pn, p);
+                using (Pen ck = new Pen(SPalette.RustInk, 2.4f)) { ck.StartCap = LineCap.Round; ck.EndCap = LineCap.Round; ck.LineJoin = LineJoin.Round; g.DrawLines(ck, new PointF[] { new PointF(box.X + 6f, box.Y + 11.3f), new PointF(box.X + 9.8f, box.Y + 15f), new PointF(box.X + 16.4f, box.Y + 7.6f) }); }
+            } else {
+                using (SolidBrush b = new SolidBrush(Color.FromArgb(255, 36, 31, 27))) g.FillPath(b, p);
+                using (Pen pn = new Pen(hov ? SPalette.RustLight : Color.FromArgb(140, 90, 75, 64), 1.2f)) g.DrawPath(pn, p);
+            }
+        }
+        TextRenderer.DrawText(g, Text, Font, new Rectangle(34, 0, Width - 34, Height), SPalette.Ink, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
     }
 }
 
 class Setup : Form {
-    Label info; SBtn go; CheckBox desk;
+    Label info; SBtn go; SCheck desk;
     protected override void OnPaintBackground(PaintEventArgs e) {
-        Graphics g = e.Graphics; Rectangle cr = ClientRectangle; if (cr.Width == 0 || cr.Height == 0) return;
-        g.SmoothingMode = SmoothingMode.AntiAlias; g.Clear(Color.FromArgb(6, 6, 8));
-        using (GraphicsPath gp = new GraphicsPath()) {
-            gp.AddEllipse(-cr.Width * .4f, -cr.Height * .6f, cr.Width * 1.1f, cr.Height * 1.3f);
-            using (PathGradientBrush b = new PathGradientBrush(gp)) { b.CenterColor = Color.FromArgb(70, 255, 200, 0); b.SurroundColors = new Color[] { Color.FromArgb(0, 255, 200, 0) }; g.FillPath(b, gp); }
-        }
-        using (Pen p = new Pen(Color.FromArgb(7, 255, 212, 0), 2f)) for (int x = -cr.Height; x < cr.Width; x += 14) g.DrawLine(p, x, 0, x + cr.Height, cr.Height);
-        using (GraphicsPath vp = new GraphicsPath()) {
-            vp.AddEllipse(-cr.Width * .25f, -cr.Height * .3f, cr.Width * 1.5f, cr.Height * 1.6f);
-            using (PathGradientBrush vb = new PathGradientBrush(vp)) {
-                ColorBlend cb = new ColorBlend(4);
-                cb.Colors = new Color[] { Color.FromArgb(235, 0, 0, 0), Color.FromArgb(150, 0, 0, 0), Color.FromArgb(0, 0, 0, 0), Color.FromArgb(0, 0, 0, 0) };
-                cb.Positions = new float[] { 0f, .22f, .5f, 1f };
-                vb.InterpolationColors = cb; g.FillRectangle(vb, cr);
-            }
-        }
+        if (STheme.Bg != null && STheme.Bg.Size == ClientSize) e.Graphics.DrawImageUnscaled(STheme.Bg, 0, 0);
+        else { e.Graphics.Clear(SPalette.Bg); }
+    }
+    protected override void OnResize(EventArgs e) { base.OnResize(e); if (ClientSize.Width > 0 && ClientSize.Height > 0 && (STheme.Bg == null || STheme.Bg.Size != ClientSize)) { STheme.Build(ClientSize); Invalidate(true); } }
+    [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int val, int size);
+    protected override void OnHandleCreated(EventArgs e) {
+        base.OnHandleCreated(e);
+        try {
+            int dark = 1; DwmSetWindowAttribute(Handle, 20, ref dark, 4);
+            int cap = 0x00121415; DwmSetWindowAttribute(Handle, 35, ref cap, 4);
+            int border = 0x0038404A; DwmSetWindowAttribute(Handle, 34, ref border, 4);
+            int txt = 0x00E9F4FA; DwmSetWindowAttribute(Handle, 36, ref txt, 4);
+        } catch { }
     }
     public Setup() {
-        Text = "LabOpti — установка"; ClientSize = new Size(520, 340); StartPosition = FormStartPosition.CenterScreen; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false;
-        BackColor = Color.FromArgb(6, 6, 8); ForeColor = Color.FromArgb(255, 248, 225); Font = new Font("Arial", 10f, FontStyle.Bold); DoubleBuffered = true;
-        Label logo = new Label(); logo.Text = "LabOpti"; logo.Font = new Font("Arial Black", 28f); logo.ForeColor = Color.FromArgb(255, 212, 0); logo.BackColor = Color.Transparent; logo.AutoSize = true; logo.Location = new Point(30, 20); Controls.Add(logo);
-        Label s = new Label(); s.Text = "Твикер для игр и Windows. Установщик скопирует программу в Program Files и создаст ярлыки."; s.ForeColor = Color.FromArgb(207, 198, 166); s.BackColor = Color.Transparent; s.Size = new Size(460, 50); s.Location = new Point(34, 90); Controls.Add(s);
-        desk = new CheckBox(); desk.Text = "Создать ярлык на рабочем столе"; desk.Checked = true; desk.AutoSize = true; desk.Location = new Point(36, 150); desk.ForeColor = Color.FromArgb(255, 248, 225); desk.BackColor = Color.Transparent; Controls.Add(desk);
-        info = new Label(); info.ForeColor = Color.FromArgb(255, 217, 90); info.BackColor = Color.Transparent; info.Size = new Size(460, 40); info.Location = new Point(34, 190); Controls.Add(info);
-        go = new SBtn("Установить"); go.Width = 224; go.Location = new Point(32, 248); Controls.Add(go);
+        Text = "LabOpti — установка"; ClientSize = new Size(560, 384); StartPosition = FormStartPosition.CenterScreen; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; MinimizeBox = false;
+        BackColor = SPalette.Bg; ForeColor = SPalette.Ink; Font = new Font(SPalette.BodyFamily, 9.75f, FontStyle.Regular, GraphicsUnit.Point); DoubleBuffered = true;
+        SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint, true);
+        STheme.Build(ClientSize);
+        SIcon icon = new SIcon(); icon.Location = new Point(32, 24); Controls.Add(icon);
+        SName name = new SName(); name.Location = new Point(90, 16); Controls.Add(name);
+        SKicker kick = new SKicker("RUSTLAB / УСТАНОВКА ДЛЯ WINDOWS"); kick.Location = new Point(92, 58); kick.Width = 420; Controls.Add(kick);
+        Label s = new Label(); s.Text = "Твикер для игр и Windows. Установщик скопирует программу в Program Files и создаст ярлыки."; s.ForeColor = SPalette.Muted; s.BackColor = Color.Transparent; s.AutoSize = false; s.Size = new Size(492, 48); s.Location = new Point(34, 104); Controls.Add(s);
+        desk = new SCheck("Создать ярлык на рабочем столе"); desk.Checked = true; desk.Size = new Size(340, 28); desk.Location = new Point(34, 164); Controls.Add(desk);
+        info = new Label(); info.ForeColor = SPalette.Muted; info.BackColor = Color.Transparent; info.Font = new Font(SPalette.MonoFamily, 8.5f, FontStyle.Regular, GraphicsUnit.Point); info.AutoSize = false; info.Size = new Size(492, 44); info.Location = new Point(34, 206); Controls.Add(info);
+        go = new SBtn("Установить"); go.Primary = true; go.Width = 210; go.Height = 48; go.Location = new Point(32, 268); Controls.Add(go);
         go.Click += delegate { Install(); };
+        Label note = new Label(); note.Text = "WINDOWS 10 / 11 · УСТАНОВЩИК БЕЗ ЦИФРОВОЙ ПОДПИСИ"; note.ForeColor = SPalette.Dim; note.BackColor = Color.Transparent; note.Font = new Font(SPalette.MonoFamily, 7.5f, FontStyle.Regular, GraphicsUnit.Point); note.AutoSize = false; note.Size = new Size(492, 20); note.Location = new Point(34, 340); Controls.Add(note);
     }
     static void Sh(string cmd) {
         ProcessStartInfo si = new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + cmd + "\"");
@@ -93,6 +249,7 @@ class Setup : Form {
                 k.SetValue("InstallLocation", dir); k.SetValue("DisplayIcon", exe); k.SetValue("UninstallString", "\"" + un + "\"");
                 k.SetValue("NoModify", 1, RegistryValueKind.DWord);
             }
+            info.ForeColor = SPalette.RustLight;
             info.Text = "Готово! LabOpti установлен.";
             go.Text = "Запустить"; go.Enabled = true;
             done = true; exePath = exe;
