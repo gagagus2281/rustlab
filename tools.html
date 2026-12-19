@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Четыре инструмента RustLab для игры Rust: игроки, расчёт серы, скрещивание и коды камер монументов.">
+  <meta name="theme-color" content="#101614">
+  <meta name="referrer" content="no-referrer">
+  <title>Инструменты для Rust — RustLab</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="tools.css">
+  <script src="tools.js" defer></script>
+</head>
+<body class="tools-shell">
+  <a class="tool-skip" href="#tools-main" data-tool-text="skip">К инструментам</a>
+  <header class="tool-top">
+    <div class="tool-wrap tool-top-inner">
+      <a class="tool-brand" href="index.html" aria-label="RustLab">
+        <img class="tool-brand-mark" src="assets/favicon.svg" width="36" height="36" alt="">
+        <span>Rust<span>Lab</span></span>
+      </a>
+      <nav class="tool-top-links" aria-label="Меню сайта" data-tool-label="siteNav">
+        <a href="index.html" data-tool-text="home">Главная</a>
+        <a href="tools.html" aria-current="page" data-tool-text="tools">Инструменты</a>
+      </nav>
+      <div class="tool-top-actions">
+        <span class="tool-language" role="group" aria-label="Язык" data-tool-label="language">
+          <button type="button" data-tool-lang="ru" lang="ru" aria-label="Русский" aria-pressed="true">RU</button>
+          <button type="button" data-tool-lang="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+        </span>
+        <a class="tool-top-cta tool-button tool-primary" href="index.html#download" data-tool-text="download">Скачать LabOpti</a>
+      </div>
+    </div>
+  </header>
+  <main class="tool-wrap tool-main" id="tools-main" tabindex="-1">
+    <div class="tool-hero">
+      <div class="tool-hero-text">
+        <p class="tool-kicker"><span aria-hidden="true"></span> <span data-tool-text="kicker">RUSTLAB / ПОЛЕВОЙ НАБОР</span></p>
+        <h1 data-tool-text="headline">Инструменты для Rust</h1>
+        <p data-tool-text="lede">Проверь профиль, сравни расход серы, подбери клоны или найди код камеры. Всё в одном месте, без аккаунта RustLab.</p>
+      </div>
+      <div class="tool-hero-decoration" aria-hidden="true">
+        <svg viewBox="0 0 250 90" fill="none">
+          <path d="M8 69h40l11-12h13l10 12h33l11-26h10l16 18h28l17-38h20l12-10h13" />
+          <path d="M8 80h234M8 57h234M8 34h234M8 11h234M17 6v80M52 6v80M87 6v80M122 6v80M157 6v80M192 6v80M227 6v80" class="tool-grid-lines"/>
+          <circle cx="126" cy="43" r="4"/><circle cx="197" cy="23" r="4"/>
+        </svg>
+        <span>01 / 04</span>
+      </div>
+    </div>
+
+    <nav class="tool-switcher" aria-label="Инструменты RustLab" data-tool-label="toolsNav">
+      <a href="#players" data-tool-tab="players">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.75"/><path d="m15 15 4.5 4.5"/></svg>
+        <span data-tool-text="players">Игроки</span><small aria-hidden="true">01</small>
+      </a>
+      <a href="#raid" data-tool-tab="raid">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7h17v12.5h-17zM3.5 11h17M8 7V4.5h8V7M12 11v4"/></svg>
+        <span data-tool-text="raid">Рейд-калькулятор</span><small aria-hidden="true">02</small>
+      </a>
+      <a href="#breed" data-tool-tab="breed">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20v-7m0 2c0-6 3-9 8-9 0 6-3 9-8 9Zm0-2c0-5-3-7-8-7 0 5 3 7 8 7Z"/></svg>
+        <span data-tool-text="breed">Скрещивание</span><small aria-hidden="true">03</small>
+      </a>
+      <a href="#cameras" data-tool-tab="cameras">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.5h13v9h-13zm13 3 3.5-2v7l-3.5-2M7 15.5l-3 4m3.5 0H6"/></svg>
+        <span data-tool-text="cameras">Коды камер</span><small aria-hidden="true">04</small>
+      </a>
+    </nav>
+
+    <noscript><p class="tool-note">Чтобы пользоваться калькуляторами, поиском и копированием кодов, включи JavaScript. Enable JavaScript to use searches and calculators.</p></noscript>
+
+    <section id="players" class="tool-pane" data-tool-pane="players" aria-labelledby="player-title">
+      <div class="tool-pane-head">
+        <div><p class="tool-tag" data-tool-text="playerTag">01 / STEAM</p><h2 id="player-title" data-tool-text="playerTitle">Профиль игрока</h2></div>
+        <p data-tool-text="playerIntro">Вставь SteamID64 или числовую ссылку Steam. Дадим прямые ссылки на публичные профили и сервисы поиска.</p>
+      </div>
+      <div class="tool-split">
+        <div class="tool-card">
+          <form id="player-form" novalidate>
+            <label for="player-input" data-tool-text="playerLabel">SteamID64 или ссылка на профиль</label>
+            <div class="tool-form-inline">
+              <input id="player-input" type="text" inputmode="url" autocomplete="off" spellcheck="false" maxlength="512" placeholder="76561198000000000" aria-describedby="player-hint player-error">
+              <button class="tool-button tool-primary" type="submit" data-tool-text="playerSubmit">Найти профиль</button>
+            </div>
+            <p class="tool-help" id="player-hint" data-tool-text="playerHint">Подходит ссылка steamcommunity.com/profiles/…</p>
+            <p class="tool-error" id="player-error" role="status" hidden></p>
+          </form>
+        </div>
+        <aside class="tool-callout">
+          <p class="tool-tag" data-tool-text="playerPrivacyTag">КАК ЭТО РАБОТАЕТ</p>
+          <p data-tool-text="playerPrivacy">RustLab не запрашивает данные Steam и не передаёт SteamID, пока ты не откроешь одну из ссылок.</p>
+        </aside>
+      </div>
+      <div id="player-results" class="tool-results" hidden>
+        <div class="tool-card tool-player-result">
+          <div><p class="tool-tag">STEAMID64</p><p class="tool-player-id" id="player-id" tabindex="-1"></p></div>
+          <div id="player-links" class="tool-actions"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="raid" class="tool-pane" data-tool-pane="raid" aria-labelledby="raid-title">
+      <div class="tool-pane-head">
+        <div><p class="tool-tag" data-tool-text="raidTag">02 / ПОСТРОЙКИ</p><h2 id="raid-title" data-tool-text="raidTitle">Калькулятор рейдов</h2></div>
+        <p data-tool-text="raidIntro">Сравни игровые затраты для стен, дверей и шкафа с инструментами. Расчёт по одному способу на все выбранные объекты.</p>
+      </div>
+      <div class="tool-split tool-raid-form">
+        <div class="tool-card tool-raid-inputs">
+          <div class="tool-field">
+            <label for="raid-target" data-tool-text="raidTarget">Игровой объект</label>
+            <select id="raid-target"></select>
+          </div>
+          <div class="tool-field">
+            <label for="raid-qty" data-tool-text="raidQty">Количество</label>
+            <div class="tool-stepper">
+              <button type="button" data-raid-step="-1" aria-label="Уменьшить количество" data-tool-label="raidDecrease">−</button>
+              <input id="raid-qty" type="number" inputmode="numeric" min="1" max="1000" step="1" value="1">
+              <button type="button" data-raid-step="1" aria-label="Увеличить количество" data-tool-label="raidIncrease">+</button>
+            </div>
+          </div>
+        </div>
+        <aside class="tool-callout tool-raid-best" aria-live="polite">
+          <p class="tool-tag" data-tool-text="raidBestLabel">МИНИМУМ СЕРЫ</p>
+          <p id="raid-best">—</p>
+        </aside>
+      </div>
+      <div class="tool-card tool-table-card">
+        <table class="tool-table">
+          <caption class="tool-sr" data-tool-text="raidMethodsCaption">Сравнение игровых способов</caption>
+          <thead><tr><th scope="col" data-tool-text="raidMethod">Способ</th><th scope="col" data-tool-text="raidNeeded">Кол-во</th><th scope="col" data-tool-text="raidSulfur">Сера</th></tr></thead>
+          <tbody id="raid-results"></tbody>
+        </table>
+      </div>
+      <p class="tool-help tool-section-note" data-tool-text="raidNote">Оценки из таблицы RustLab, только для игры Rust. Сторона стены, урон и настройки сервера могут изменить затраты. «—» означает, что в таблице нет данных.</p>
+    </section>
+
+    <section id="breed" class="tool-pane" data-tool-pane="breed" aria-labelledby="breed-title">
+      <div class="tool-pane-head">
+        <div><p class="tool-tag" data-tool-text="breedTag">03 / ФЕРМА</p><h2 id="breed-title" data-tool-text="breedTitle">Скрещивание растений</h2></div>
+        <p data-tool-text="breedIntro">Укажи гены имеющихся клонов и желаемый результат. RustLab сравнит варианты посадки и покажет шансы.</p>
+      </div>
+      <div class="tool-split tool-breed-grid">
+        <div class="tool-card">
+          <p class="tool-tag" data-tool-text="breedStep1">ШАГ 1</p>
+          <h3 data-tool-text="breedPoolTitle">Твои клоны</h3>
+          <form id="breed-add-form" novalidate>
+            <label for="breed-input" data-tool-text="breedInputLabel">Шестибуквенные гены через пробел или запятую</label>
+            <div class="tool-form-inline">
+              <input id="breed-input" type="text" autocomplete="off" spellcheck="false" maxlength="150" placeholder="GYGHYX, XGHXGX" aria-describedby="breed-pool-notice">
+              <button class="tool-button" type="submit" data-tool-text="breedAdd">Добавить</button>
+            </div>
+          </form>
+          <p class="tool-error" id="breed-pool-notice" role="status" hidden></p>
+          <div id="breed-pool" class="tool-gene-pool"></div>
+          <div class="tool-actions tool-pool-actions">
+            <button class="tool-button" id="breed-example" type="button" data-tool-text="breedExample">Загрузить пример</button>
+            <button class="tool-button tool-quiet" id="breed-clear" type="button" data-tool-text="breedClear">Очистить</button>
+          </div>
+        </div>
+        <div class="tool-card">
+          <p class="tool-tag" data-tool-text="breedStep2">ШАГ 2</p>
+          <h3 data-tool-text="breedGoalTitle">Что вырастить</h3>
+          <form id="breed-target-form" novalidate>
+            <div class="tool-pair">
+              <div class="tool-field">
+                <label for="breed-target" data-tool-text="breedTarget">Целевые гены</label>
+                <input id="breed-target" type="text" autocomplete="off" spellcheck="false" maxlength="6" value="GGGYYY" aria-describedby="breed-target-hint breed-error">
+              </div>
+              <div class="tool-field">
+                <label for="breed-parents" data-tool-text="breedParents">Макс. соседей</label>
+                <select id="breed-parents"><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option></select>
+              </div>
+            </div>
+            <p class="tool-help" id="breed-target-hint" data-tool-text="breedWildcard">Знак «?» в цели значит, что ген на этой позиции не важен.</p>
+            <button id="breed-submit" class="tool-button tool-primary" type="submit" data-tool-text="breedSubmit">Подобрать рецепт</button>
+            <p class="tool-error" id="breed-error" role="status" hidden></p>
+          </form>
+          <ul class="tool-gene-legend" aria-label="Обозначения генов" data-tool-label="breedLegend">
+            <li><b class="tool-gene" data-gene="G">G</b> <span data-tool-text="geneG">Рост</span></li>
+            <li><b class="tool-gene" data-gene="Y">Y</b> <span data-tool-text="geneY">Урожай</span></li>
+            <li><b class="tool-gene" data-gene="H">H</b> <span data-tool-text="geneH">Стойкость</span></li>
+            <li><b class="tool-gene" data-gene="W">W</b> <span data-tool-text="geneW">Вода</span></li>
+            <li><b class="tool-gene" data-gene="X">X</b> <span data-tool-text="geneX">Пустой</span></li>
+          </ul>
+        </div>
+      </div>
+      <p id="breed-status" class="tool-sr" role="status"></p>
+      <div id="breed-results" class="tool-results" hidden></div>
+      <details class="tool-card tool-details">
+        <summary data-tool-text="breedHowTitle">Как работает расчёт?</summary>
+        <p data-tool-text="breedHow">Посади указанные клоны рядом с центральной ячейкой, а затем посади семя в центре. На стадии скрещивания проверь гены и сними нужный клон. В расчёте берётся набор из 14 уникальных генотипов и до двух поколений; учитываются только веса генов соседей. При равных весах показаны возможные варианты.</p>
+      </details>
+    </section>
+
+    <section id="cameras" class="tool-pane" data-tool-pane="cameras" aria-labelledby="camera-title">
+      <div class="tool-pane-head">
+        <div><p class="tool-tag" data-tool-text="cameraTag">04 / МОНИТОРИНГ</p><h2 id="camera-title" data-tool-text="cameraTitle">Коды игровых камер</h2></div>
+        <p data-tool-text="cameraIntro">Найди монумент или введи часть кода. Нажми на нужный код, чтобы скопировать его для компьютерной станции в Rust.</p>
+      </div>
+      <div class="tool-card tool-camera-filters">
+        <div class="tool-field">
+          <label for="camera-search" data-tool-text="cameraSearch">Что ищем</label>
+          <input type="search" id="camera-search" autocomplete="off" spellcheck="false" maxlength="80" placeholder="Нефтевышка или OILRIG" data-tool-placeholder="cameraPlaceholder">
+        </div>
+        <div class="tool-field">
+          <label for="camera-monument" data-tool-text="cameraMonument">Монумент</label>
+          <select id="camera-monument"></select>
+        </div>
+      </div>
+      <div class="tool-camera-bar">
+        <p class="tool-tag" id="camera-count" role="status"></p>
+        <p class="tool-copy-status" id="camera-status" role="status"></p>
+      </div>
+      <div id="camera-manual-copy" class="tool-card tool-copy-manual" hidden>
+        <label for="camera-manual-value" data-tool-text="cameraManual">Автокопирование недоступно. Скопируй выделенный текст.</label>
+        <textarea rows="3" readonly id="camera-manual-value"></textarea>
+      </div>
+      <div id="camera-groups" class="tool-camera-groups"></div>
+    </section>
+  </main>
+  <footer class="tool-footer">
+    <div class="tool-wrap tool-footer-inner"><a href="index.html">RustLab</a><p data-tool-text="disclaimer">Неофициальный проект. Не связан с Facepunch Studios.</p><a href="https://discord.com/invite/qjAJckRta" target="_blank" rel="noopener noreferrer">Discord <span aria-hidden="true">↗</span></a></div>
+  </footer>
+</body>
+</html>

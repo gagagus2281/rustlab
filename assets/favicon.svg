@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<title>RustLab</title>
+<rect x="2" y="2" width="60" height="60" rx="12" fill="#101614" stroke="#544039" stroke-width="2"/>
+<path fill="#ff7248" fill-rule="evenodd" d="M14 49V15h25l9 9v12l-6 6 8 7H37l-8-8h-5v8H14Zm10-25v8h12l3-3v-2l-3-3H24Z"/>
+</svg>

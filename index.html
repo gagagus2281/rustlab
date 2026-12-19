@@ -2,55 +2,223 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>RustLab</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Manrope:wght@400;600;800&family=Unbounded:wght@600;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=202612181145">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="LabOpti — утилита для настройки Windows и Rust. Посмотри, какие параметры можно менять, и открой браузерные инструменты RustLab.">
+  <meta name="theme-color" content="#131310">
+  <title>RustLab · LabOpti и инструменты для Rust</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="landing.css">
+  <link rel="stylesheet" href="assets/lab-motion.css">
+  <script src="assets/lab-motion.js" defer></script>
 </head>
-<body data-page="home">
-  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
-  <header id="top"></header>
-  <main>
-    <section class="hero reveal">
-      <div class="brand" id="siteName"></div>
-      <h1 data-i18n="hero.title"></h1>
-      <p data-i18n="hero.sub"></p>
-      <div class="cta"><a class="btn" href="players.html" data-i18n="nav.players"></a><a class="btn" href="raid.html" data-i18n="nav.raid"></a><a class="btn" href="tweaks.html" data-i18n="nav.tweaks"></a><a class="btn" href="breed.html" data-i18n="nav.breed">Скрещивание</a><a class="btn" href="cameras.html" data-i18n="nav.cams">Коды камер</a></div>
+<body>
+  <svg class="icon-bank" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 3v11m-4-4 4 4 4-4M5 16v4h14v-4"/></symbol>
+    <symbol id="icon-out" viewBox="0 0 24 24"><path d="m7 17 10-10M8 7h9v9"/></symbol>
+    <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4M8.5 10.5h4m-2-2v4"/></symbol>
+    <symbol id="icon-calc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8m-7 4h.01m3 0h.01m3 0h.01m-6 3h.01m3 0h.01m3 0h.01m-6 3h.01m3 0h.01m3 0h.01"/></symbol>
+    <symbol id="icon-plant" viewBox="0 0 24 24"><path d="M12 20v-7M5 5h2a5 5 0 0 1 5 5v2h-2a5 5 0 0 1-5-5zm14 0h-2a5 5 0 0 0-5 5v2h2a5 5 0 0 0 5-5zM7 20h10"/></symbol>
+    <symbol id="icon-camera" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M9 20h6m-3-4v4"/><circle cx="12" cy="10.5" r="2.2"/></symbol>
+    <symbol id="icon-tune" viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h14M9 4v4m6 2v4m-4 2v4"/></symbol>
+    <symbol id="icon-game" viewBox="0 0 24 24"><path d="M7.8 7h8.4c2.2 0 3.6 1.7 4 4.1l.8 4.5c.3 1.9-1.2 3-2.8 2l-3.2-2h-6l-3.2 2c-1.6 1-3.1-.1-2.8-2l.8-4.5C4.2 8.7 5.6 7 7.8 7zM7 11h4m-2-2v4m6-2h.01m2 2h.01"/></symbol>
+    <symbol id="icon-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5m0-8h.01"/></symbol>
+    <symbol id="icon-discord" viewBox="0 0 24 24"><path d="M20.317 4.3698a19.7913 19.7913 0 0 0-4.8851-1.5152c-.21.3757-.4553.881-.6244 1.283a18.27 18.27 0 0 0-5.4147 0c-.1691-.402-.42-.9073-.6319-1.283a19.7363 19.7363 0 0 0-4.8887 1.519C.7809 8.9618-.0566 13.4366.3622 17.8505a19.9006 19.9006 0 0 0 5.9929 3.0193c.4829-.6582.9135-1.3581 1.2844-2.0961a12.9926 12.9926 0 0 1-2.0219-.9692c.1691-.1238.3342-.253.4932-.3861 3.8992 1.8232 8.1265 1.8232 11.98 0 .1608.1331.3259.2623.4932.3861-.6392.3756-1.3166.7011-2.0238.9711.3709.7361.7997 1.436 1.2844 2.0942a19.8392 19.8392 0 0 0 5.993-3.0175c.4917-5.1147-.8381-9.5494-3.3076-13.4825zM8.02 15.3312c-1.1734 0-2.1347-1.0781-2.1347-2.3965s.941-2.3965 2.1347-2.3965c1.1937 0 2.155 1.0781 2.1347 2.3965 0 1.3184-.9457 2.3965-2.1347 2.3965zm7.8924 0c-1.1734 0-2.1347-1.0781-2.1347-2.3965s.941-2.3965 2.1347-2.3965c1.1937 0 2.1549 1.0781 2.1347 2.3965 0 1.3184-.941 2.3965-2.1347 2.3965z"/></symbol>
+    <symbol id="icon-down" viewBox="0 0 24 24"><path d="M12 4v16m-6-6 6 6 6-6"/></symbol>
+    <symbol id="icon-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4zM8 10h.01m4 0h.01m4 0h.01"/></symbol>
+  </svg>
+  <a class="skip" href="#main">К содержанию</a>
+  <header class="site-header" id="top">
+    <div class="shell header-inner">
+      <a class="brand" href="#top" aria-label="RustLab, на главную">
+        <img src="assets/favicon.svg" alt="" width="38" height="38">
+        <span>Rust<span class="brand-accent">Lab</span></span>
+      </a>
+      <nav class="top-nav" aria-label="Главное меню">
+        <a href="#labopti">LabOpti</a>
+        <a href="#tools">Инструменты</a>
+        <a href="#community">Сообщество</a>
+      </nav>
+      <a class="header-action" href="#download">
+        <svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg>
+        <span>Скачать</span>
+      </a>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <section class="shell hero v2-hero" id="labopti" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="hero-kicker eyebrow"><span class="signal" aria-hidden="true"></span> LABOPTI · УТИЛИТА ДЛЯ WINDOWS</p>
+        <h1 class="hero-title" id="hero-title">Настрой Rust <span>под себя.</span></h1>
+        <p class="hero-intro">Настрой питание Windows, фоновую запись игр и приоритет приложений <strong>в одном окне.</strong></p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="https://gagagus2281.github.io/rustlab/downloads/LabOpti-Setup.exe" aria-describedby="hero-download-note" data-download>
+            <svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg>
+            Скачать для Windows
+          </a>
+          <a class="button button-secondary button-discord" href="https://discord.com/invite/qjAJckRta" target="_blank" rel="noopener noreferrer" aria-label="Открыть Discord в новой вкладке" title="Открыть Discord в новой вкладке" data-discord>
+            <svg class="icon discord-mark" aria-hidden="true"><use href="#icon-discord"/></svg>
+          </a>
+        </div>
+        <p class="mini-note hero-note" id="hero-download-note" data-download-note>Windows 10 / 11 <span aria-hidden="true">·</span> Установщик без цифровой подписи</p>
+        <a class="scroll-cue" href="#features">
+          <span class="scroll-cue-icon" aria-hidden="true"><svg class="icon"><use href="#icon-down"/></svg></span>
+          <span>Прокрути, чтобы увидеть возможности</span>
+        </a>
+      </div>
+
+      <div class="product-deck" data-motion-theater>
+        <div class="deck-background" data-motion-layer="back" aria-hidden="true"></div>
+        <div class="deck-orbit" data-motion-layer="mid" aria-hidden="true">
+          <svg viewBox="0 0 620 560" preserveAspectRatio="xMidYMid slice">
+            <g fill="none" stroke="currentColor">
+              <circle cx="378" cy="276" r="177" opacity=".3"/>
+              <circle cx="378" cy="276" r="194" opacity=".33" stroke-dasharray="2 8"/>
+              <circle cx="378" cy="276" r="224" opacity=".16"/>
+              <path d="M226 139a206 206 0 0 1 288-20M565 337a197 197 0 0 1-178 134M126 273h42m374 0h38m-202-241v35m0 413v35" opacity=".63"/>
+              <path d="M67 138h24v-24m478 327h-24v24M77 407v28h28M562 126v-28h-28" opacity=".55"/>
+            </g>
+          </svg>
+        </div>
+        <div class="deck-label"><span class="deck-label-dot" aria-hidden="true"></span><span>LABOPTI / ОБЗОР ВОЗМОЖНОСТЕЙ</span></div>
+        <div class="deck-glass" data-motion-tilt data-motion-layer="front">
+          <div class="deck-glass-header">
+            <div class="deck-mark" aria-hidden="true"><svg class="icon"><use href="#icon-tune"/></svg></div>
+            <div><p class="deck-kicker">ИНТЕРАКТИВНЫЙ ОБЗОР</p><h2>Что внутри LabOpti</h2></div>
+          </div>
+          <fieldset class="mode-selector">
+            <legend class="sr-only">Выбрать категорию возможностей</legend>
+            <input class="mode-radio sr-only" type="radio" name="labopti-mode" id="mode-system" aria-controls="panel-system" checked>
+            <input class="mode-radio sr-only" type="radio" name="labopti-mode" id="mode-game" aria-controls="panel-game">
+            <input class="mode-radio sr-only" type="radio" name="labopti-mode" id="mode-start" aria-controls="panel-start">
+            <div class="mode-tabs">
+              <label for="mode-system"><svg class="icon" aria-hidden="true"><use href="#icon-tune"/></svg><span>Windows</span></label>
+              <label for="mode-game"><svg class="icon" aria-hidden="true"><use href="#icon-game"/></svg><span>Игры</span></label>
+              <label for="mode-start"><svg class="icon" aria-hidden="true"><use href="#icon-info"/></svg><span>Запуск</span></label>
+            </div>
+            <div class="mode-panels">
+              <section class="mode-panel mode-system" id="panel-system" aria-labelledby="panel-system-title">
+                <h3 id="panel-system-title">Параметры системы</h3>
+                <ul>
+                  <li><strong>Питание</strong><span>Схема электропитания Windows.</span></li>
+                  <li><strong>Планирование GPU</strong><span>Аппаратное планирование графики (HAGS).</span></li>
+                </ul>
+              </section>
+              <section class="mode-panel mode-game" id="panel-game" aria-labelledby="panel-game-title">
+                <h3 id="panel-game-title">Игровые параметры</h3>
+                <ul>
+                  <li><strong>Запись игр</strong><span>Параметры фоновой записи Game DVR.</span></li>
+                  <li><strong>Приоритет приложений</strong><span>Настройки приоритета процессов.</span></li>
+                </ul>
+              </section>
+              <section class="mode-panel mode-start" id="panel-start" aria-labelledby="panel-start-title">
+                <h3 id="panel-start-title">Перед первым запуском</h3>
+                <ul>
+                  <li><strong>Доступ</strong><span>Нужны права администратора.</span></li>
+                  <li><strong>Восстановление</strong><span>Стоит создать точку восстановления Windows.</span></li>
+                </ul>
+              </section>
+            </div>
+          </fieldset>
+        </div>
+        <p class="deck-caption">Обзор возможностей. Не интерфейс программы.</p>
+      </div>
     </section>
-    <section class="reveal">
-      <h2 data-i18n="home.title"></h2>
-      <div class="grid">
-        <a class="card glass ex" href="players.html">
-          <div class="demo"><span class="fake">7656119…</span><span class="btn sm">RustRadar</span></div>
-          <h3 data-i18n="nav.players"></h3>
-          <small data-i18n="ex.players"></small>
-        </a>
-        <a class="card glass ex" href="raid.html">
-          <div class="demo"><img class="ico" src="assets/img/door-metal.png" alt=""><span>→</span><img class="ico" src="assets/img/c4.png" alt=""><img class="ico" src="assets/img/rocket.png" alt=""><img class="ico" src="assets/img/satchel.png" alt=""></div>
-          <h3 data-i18n="nav.raid"></h3>
-          <small data-i18n="ex.raid"></small>
-        </a>
-        <a class="card glass ex" href="tweaks.html">
-          <div class="demo"><span class="soon" data-i18n="soon"></span></div>
-          <h3 data-i18n="nav.tweaks"></h3>
-          <small data-i18n="ex.tweaks"></small>
-        </a>
-        <a class="card glass ex" href="breed.html">
-          <div class="demo"><span class="g gG">G</span><span class="g gG">G</span><span class="g gY">Y</span><span class="g gY">Y</span><span class="g gH">H</span><span class="g gX">X</span></div>
-          <h3 data-i18n="nav.breed"></h3>
-          <small data-i18n="ex.breed"></small>
-        </a>
-        <a class="card glass ex" href="cameras.html">
-          <div class="demo"><span class="fake">OILRIG1HELI</span><span class="fake">DOMETOP</span></div>
-          <h3 data-i18n="nav.cams"></h3>
-          <small data-i18n="ex.cams"></small>
+
+    <section class="shell product-section story-section reveal" id="features" aria-labelledby="features-title">
+      <div class="story-lead">
+        <div class="section-heading" data-motion-reveal>
+          <div><p class="eyebrow"><span class="section-index">01</span> УТИЛИТА LABOPTI</p>
+            <h2 id="features-title">Меняй только то, что нужно</h2></div>
+          <p class="section-aside">Утилита меняет параметры системы. Вот что стоит знать перед запуском.</p>
+        </div>
+      </div>
+      <div class="module-grid story-track" data-scroll-sequence>
+        <article class="module-card" data-motion-reveal data-motion-track data-scroll-card data-scroll-step="01">
+          <span class="tile-index" aria-hidden="true">01</span>
+          <span class="card-icon"><svg class="icon" aria-hidden="true"><use href="#icon-tune"/></svg></span>
+          <div><h3>Настройки Windows</h3><p>Выбирай параметры питания, графики и фоновой записи под свой компьютер.</p></div>
+        </article>
+        <article class="module-card" data-motion-reveal data-motion-track data-scroll-card data-scroll-step="02">
+          <span class="tile-index" aria-hidden="true">02</span>
+          <span class="card-icon"><svg class="icon" aria-hidden="true"><use href="#icon-info"/></svg></span>
+          <div><h3>Перед применением</h3><p>Сохрани текущие настройки и создай точку восстановления Windows.</p></div>
+        </article>
+        <a class="module-card module-link" href="#download" data-motion-reveal data-motion-track data-scroll-card data-scroll-step="03">
+          <span class="tile-index" aria-hidden="true">03</span>
+          <span class="card-icon"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg></span>
+          <div><h3>Версия для ПК <svg class="icon" aria-hidden="true"><use href="#icon-arrow"/></svg></h3><p>Оригинальный установщик, требования и предупреждения.</p></div>
         </a>
       </div>
     </section>
+
+    <section class="shell tools-section story-section reveal" id="tools" aria-labelledby="tools-title">
+      <div class="story-lead">
+        <div class="section-heading" data-motion-reveal>
+          <div><p class="eyebrow"><span class="section-index">02</span> RUSTLAB В БРАУЗЕРЕ</p>
+            <h2 id="tools-title">Под рукой во время игры</h2></div>
+          <p class="section-aside">Четыре отдельных инструмента. Скачивать LabOpti для них не нужно.</p>
+        </div>
+      </div>
+      <ul class="tool-grid story-track" data-scroll-sequence>
+        <li><a class="tool-card" href="tools.html#players" data-motion-reveal data-motion-track data-scroll-card data-scroll-step="01">
+          <span class="tile-index" aria-hidden="true">01</span>
+          <div class="tool-card-top"><span class="tool-icon"><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg></span><svg class="icon tool-arrow" aria-hidden="true"><use href="#icon-out"/></svg></div>
+          <h3>Поиск игроков</h3><p>Профиль игрока по SteamID64.</p>
+        </a></li>
+        <li><a class="tool-card" href="tools.html#raid" data-motion-reveal data-motion-track data-scroll-card data-scroll-step="02">
+          <span class="tile-index" aria-hidden="true">02</span>
+          <div class="tool-card-top"><span class="tool-icon"><svg class="icon" aria-hidden="true"><use href="#icon-calc"/></svg></span><svg class="icon tool-arrow" aria-hidden="true"><use href="#icon-out"/></svg></div>
+          <h3>Рейд-калькулятор</h3><p>Рассчитай расход ресурсов в Rust.</p>
+        </a></li>
+        <li><a class="tool-card" href="tools.html#breed" data-motion-reveal data-motion-track data-scroll-card data-scroll-step="03">
+          <span class="tile-index" aria-hidden="true">03</span>
+          <div class="tool-card-top"><span class="tool-icon"><svg class="icon" aria-hidden="true"><use href="#icon-plant"/></svg></span><svg class="icon tool-arrow" aria-hidden="true"><use href="#icon-out"/></svg></div>
+          <h3>Генетика</h3><p>Подбери сочетания генов растений.</p>
+        </a></li>
+        <li><a class="tool-card" href="tools.html#cameras" data-motion-reveal data-motion-track data-scroll-card data-scroll-step="04">
+          <span class="tile-index" aria-hidden="true">04</span>
+          <div class="tool-card-top"><span class="tool-icon"><svg class="icon" aria-hidden="true"><use href="#icon-camera"/></svg></span><svg class="icon tool-arrow" aria-hidden="true"><use href="#icon-out"/></svg></div>
+          <h3>Камеры</h3><p>Найди коды камер игровых локаций.</p>
+        </a></li>
+      </ul>
+    </section>
+
+    <section class="shell next-section reveal" id="download" aria-labelledby="next-title">
+      <div class="section-heading" data-motion-reveal>
+        <div><p class="eyebrow"><span class="section-index">03</span> ЗАГРУЗКА И СООБЩЕСТВО</p>
+          <h2 id="next-title">Попробуй LabOpti</h2></div>
+      </div>
+      <div class="next-grid">
+        <article class="next-card next-product" data-motion-reveal>
+          <span class="card-icon"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg></span>
+          <p class="next-kicker">WINDOWS 10 / 11</p>
+          <h3>Скачать LabOpti</h3>
+          <p>LabOpti требует права администратора и меняет системные настройки. Перед запуском рекомендуем создать точку восстановления Windows.</p>
+          <a class="button button-primary" href="https://gagagus2281.github.io/rustlab/downloads/LabOpti-Setup.exe" aria-describedby="detail-download-note" data-download>
+            <svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Скачать .exe
+          </a>
+          <p class="mini-note" id="detail-download-note" data-download-note>Оригинальный установщик разработчика · Без цифровой подписи</p>
+        </article>
+        <article class="next-card" id="community" data-motion-reveal>
+          <span class="card-icon"><svg class="icon" aria-hidden="true"><use href="#icon-chat"/></svg></span>
+          <p class="next-kicker">СООБЩЕСТВО RUSTLAB</p>
+          <h3>Встретимся в Discord</h3>
+          <p>Обсуди Rust, поделись отзывом о LabOpti или предложи новый браузерный инструмент.</p>
+          <a class="button button-secondary button-discord" href="https://discord.com/invite/qjAJckRta" target="_blank" rel="noopener noreferrer" aria-label="Открыть Discord" aria-describedby="discord-note" title="Открыть Discord в новой вкладке" data-discord>
+            <svg class="icon discord-mark" aria-hidden="true"><use href="#icon-discord"/></svg>
+          </a>
+          <p class="mini-note" id="discord-note" data-discord-note>Откроется в новой вкладке</p>
+        </article>
+      </div>
+    </section>
   </main>
-  <footer><p data-i18n="footer.disclaimer"></p></footer>
-  <script src="assets/app.js?v=202612181145"></script>
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <a class="brand footer-brand" href="#top" aria-label="RustLab, наверх"><img src="assets/favicon.svg" alt="" width="28" height="28"><span>Rust<span class="brand-accent">Lab</span></span></a>
+      <p>LabOpti и браузерные инструменты для Rust<br>Неофициальный проект. Не связан с Facepunch Studios.</p>
+      <a class="back-top" href="#top">Наверх <svg class="icon" aria-hidden="true"><use href="#icon-out"/></svg></a>
+    </div>
+  </footer>
 </body>
 </html>

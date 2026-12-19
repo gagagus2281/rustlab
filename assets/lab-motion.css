@@ -1,0 +1,246 @@
+/* Motion is progressive enhancement. The native controls are functional without it. */
+[data-motion-theater] {
+  position: relative;
+  --lab-pan-x: 0;
+  --lab-pan-y: 0;
+  perspective: 1050px;
+  isolation: isolate;
+}
+.lab-theater-motion {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  contain: paint;
+  opacity: .86;
+}
+.lab-theater-motion > span {
+  display: block;
+  position: absolute;
+  pointer-events: none;
+}
+.lab-heat {
+  width: 85%;
+  height: 78%;
+  top: -19%;
+  left: -16%;
+  background: radial-gradient(ellipse at center, #ff8044 0%, #fe6a3977 34%, transparent 67%);
+  opacity: .16;
+}
+.lab-echo {
+  width: 73%;
+  height: 72%;
+  bottom: -34%;
+  right: -15%;
+  background: radial-gradient(ellipse at center, #8ca9ff 0%, #617cee65 37%, transparent 70%);
+  opacity: .14;
+}
+.lab-scan {
+  inset: 0;
+  width: 100%;
+  height: 26%;
+  background: linear-gradient(180deg, transparent 0%, #ffc49a0b 58%, #ffc49a3a 94%, transparent 100%);
+  transform: translate3d(0,-110%,0);
+  opacity: 0;
+}
+.lab-pointer-light, .lab-card-light {
+  width: min(25rem,90vw);
+  height: min(21rem,70vw);
+  position: absolute;
+  top: 0;
+  left: 0;
+  translate: -50% -50%;
+  transform: translate3d(var(--lab-light-x, 0px),var(--lab-light-y, 0px),0);
+  background: radial-gradient(ellipse at center, #ffad7760 0%, #ff75401f 35%, transparent 72%);
+  opacity: 0;
+  pointer-events: none;
+}
+.lab-card-light {
+  z-index: 1;
+  width: 16rem;
+  height: 13rem;
+  border-radius: inherit;
+}
+.lab-motion-root [data-motion-track] {
+  position: relative;
+  isolation: isolate;
+}
+.lab-motion-toggle {
+  position: absolute;
+  z-index: 4;
+  right: .7rem;
+  bottom: .7rem;
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid #eec5ae59;
+  border-radius: 50%;
+  background: #151316eb;
+  color: #f9e5da;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.lab-motion-toggle[hidden] {
+  display: none;
+}
+.lab-motion-toggle:focus-visible {
+  outline: 2px solid #ffab83;
+  outline-offset: 3px;
+}
+.lab-motion-toggle:hover, .lab-motion-toggle[aria-pressed="true"] {
+  border-color: #ffab83;
+  color: #ffab83;
+}
+.lab-motion-toggle svg {
+  width: 1rem;
+  height: 1rem;
+}
+.lab-motion-toggle .lab-play, .lab-motion-toggle[aria-pressed="true"] .lab-pause {
+  display: none;
+}
+.lab-motion-toggle[aria-pressed="true"] .lab-play {
+  display: block;
+}
+
+.lab-scroll-rail { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html.lab-motion-root:not([data-lab-motion="paused"]) {
+    scroll-behavior: smooth;
+  }
+  html.lab-motion-root:not([data-lab-motion="paused"]) [data-motion-layer="back"] {
+    translate: calc(var(--lab-pan-x) * -9px) calc(var(--lab-pan-y) * -6px);
+  }
+  html.lab-motion-root:not([data-lab-motion="paused"]) [data-motion-layer="mid"] {
+    translate: calc(var(--lab-pan-x) * 13px) calc(var(--lab-pan-y) * 10px);
+  }
+  html.lab-motion-root:not([data-lab-motion="paused"]) [data-motion-tilt] {
+    rotate: var(--lab-rot-x, 0) var(--lab-rot-y, 0) 0 var(--lab-rot-angle,0deg);
+  }
+  html.lab-motion-root:not([data-lab-motion="paused"]) [data-motion-layer="front"] {
+    translate: calc(var(--lab-pan-x) * 4px) calc(var(--lab-pan-y) * 3px);
+  }
+  .lab-motion-root .lab-heat {
+    animation: lab-heat 9s ease-in-out infinite alternate;
+  }
+  .lab-motion-root .lab-echo {
+    animation: lab-echo 12s ease-in-out -3s infinite alternate;
+  }
+  .lab-motion-root .lab-scan {
+    animation: lab-scan 8s cubic-bezier(.30,.05,.30,1) -2s infinite;
+  }
+  .lab-motion-root .lab-theater-motion > span {
+    animation-play-state: paused;
+  }
+  .lab-motion-root:not([data-lab-motion="paused"]) .lab-theater-live .lab-theater-motion > span {
+    animation-play-state: running;
+  }
+  .lab-motion-root:not([data-lab-motion="paused"]) .lab-motion-point .lab-pointer-light {
+    opacity: .8;
+  }
+  .lab-motion-root:not([data-lab-motion="paused"]) .lab-motion-point .lab-card-light {
+    opacity: .65;
+  }
+  .lab-motion-root .lab-pointer-light, .lab-motion-root .lab-card-light {
+    transition: opacity 280ms ease;
+  }
+  /* Position-linked readings. Standard scrolling owns the clock; the motion is naturally reversible. */
+  .lab-motion-root[data-lab-motion="active"] .lab-scroll-item {
+    opacity: var(--lab-scroll-opacity, 1);
+    transform: translate3d(var(--lab-scroll-x, 0px), var(--lab-scroll-y, 0px), 0)
+      rotate(var(--lab-scroll-turn, 0deg)) scale(var(--lab-scroll-scale, 1));
+    transform-origin: 50% 54%;
+  }
+  .lab-motion-root[data-lab-motion="active"] .lab-scroll-item:is(:focus-within, :focus-visible, :target, .lab-scroll-addressed) {
+    opacity: 1;
+    transform: none;
+  }
+  .lab-motion-root[data-lab-motion="active"] .lab-scroll-heading {
+    position: relative;
+    transform-origin: left bottom;
+  }
+  .lab-motion-root[data-lab-motion="active"] .lab-scroll-heading .lab-scroll-rail {
+    display: block;
+    position: absolute;
+    inset-inline-start: 0;
+    bottom: -.68rem;
+    width: min(13.75rem, 54%);
+    height: 2px;
+    border-radius: 2px;
+    background: #e3a48942;
+    pointer-events: none;
+  }
+  .lab-scroll-rail-fill {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform: scaleX(var(--lab-chapter-progress, 0));
+    transform-origin: left;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #ce5937, #ffa174 64%, #ffe4c0);
+    box-shadow: 0 0 9px #ff7b4a75;
+  }
+  .lab-motion-root[data-lab-motion="active"] .lab-scroll-card::after {
+    content: "";
+    position: absolute;
+    inset-inline: 1rem;
+    bottom: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #ffb491c9);
+    transform: scaleX(var(--lab-scroll-progress, 1));
+    transform-origin: right;
+    pointer-events: none;
+  }
+  .lab-motion-root[data-lab-motion="active"] .lab-scroll-card:nth-child(even)::after {
+    transform-origin: left;
+    background: linear-gradient(90deg, #ffb491c9, transparent);
+  }
+  .lab-motion-root.lab-motion-boot:not([data-lab-motion="paused"]) .hero-copy > :is(.eyebrow, .hero-kicker, h1, .hero-title, .hero-intro, .hero-actions, .mini-note),
+  .lab-motion-root.lab-motion-boot:not([data-lab-motion="paused"]) [data-motion-theater] {
+    animation: lab-appear 750ms cubic-bezier(.19,1,.22,1) var(--lab-hero-delay,50ms) both;
+  }
+  .lab-motion-root.lab-motion-boot:not([data-lab-motion="paused"]) .hero-copy > :is(h1,.hero-title) {
+    --lab-hero-delay: 108ms;
+  }
+  .lab-motion-root.lab-motion-boot:not([data-lab-motion="paused"]) .hero-intro {
+    --lab-hero-delay: 184ms;
+  }
+  .lab-motion-root.lab-motion-boot:not([data-lab-motion="paused"]) .hero-actions {
+    --lab-hero-delay: 248ms;
+  }
+  .lab-motion-root.lab-motion-boot:not([data-lab-motion="paused"]) .mini-note {
+    --lab-hero-delay: 298ms;
+  }
+  .lab-motion-root.lab-motion-boot:not([data-lab-motion="paused"]) [data-motion-theater] {
+    --lab-hero-delay: 160ms;
+  }
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .lab-theater-motion, .lab-card-light, .lab-motion-toggle {
+    display: none !important;
+  }
+}
+
+@keyframes lab-appear {
+  from { opacity: 0; transform: translate3d(0,15px,0); }
+  to { opacity: 1; transform: translate3d(0,0,0); }
+}
+@keyframes lab-heat {
+  from { transform: translate3d(-8%,-5%,0) scale(.92); opacity: .10; }
+  to { transform: translate3d(17%,20%,0) scale(1.16); opacity: .31; }
+}
+@keyframes lab-echo {
+  from { transform: translate3d(7%,2%,0) scale(1.05); opacity: .1; }
+  to { transform: translate3d(-19%,-24%,0) scale(1.19); opacity: .24; }
+}
+@keyframes lab-scan {
+  0%, 51% { transform: translate3d(0,-112%,0); opacity: 0; }
+  59% { opacity: .75; }
+  80% { opacity: .5; }
+  95%,100% { transform: translate3d(0,420%,0); opacity: 0; }
+}
