@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-class Tw { public string Name, Desc, On, Off; public bool Rec; public int Cat; }
+class Tw { public string Name, Desc, On, Off, AName, OnLabel, OffLabel; public bool Rec; public int Cat; }
 class StartupEntry { public string Name, Command, SourceLabel, FilePath, DisabledPath, RegValueName; public int Kind; public bool IsFolder, Enabled, Desired; }
 class UninstallItem { public bool IsService, Pending, Removed; public string Name, Detail, Tag, ProgramCmd, ServiceName; }
 class RestorePointInfo { public int Seq; public string Desc, Date; }
@@ -1079,13 +1079,293 @@ class OutsideClickFilter : IMessageFilter {
     }
 }
 
+// Экран применения изменений: показывает, что применяется (каждый твик, автозагрузка, удаление),
+// а в конце — «Требуется перезагрузка» с кнопкой «Перезагрузить».
+class ApplyRow {
+    public string Name, Value;
+    public int Kind; // 0 — без тумблера, 1 — с мини-тумблером
+    public int State; // 0 — выполняется, 1 — готово, 2 — ошибка
+    public bool FromPill, PillTo;
+    public float Intro, DoneT, PillT;
+}
+class ApplyOverlay : Control {
+    public event EventHandler RebootClicked, ClosedByUser;
+    List<ApplyRow> rows = new List<ApplyRow>();
+    int total = 1, state, failCount; bool canReboot, rebooting;
+    float openT, endT, scroll, scrollTarget;
+    int hoverBtn, downBtn; Timer tm; DateTime last = DateTime.UtcNow, shownAt = DateTime.UtcNow;
+    Font fKick, fTitle, fCount, fRowName, fRowVal, fHint, fReboot, fSub, fBtn, fBtnSmall;
+    public ApplyOverlay() {
+        SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
+        BackColor = Palette.Bg; TabStop = false; Visible = false;
+        fKick = new Font(Palette.MonoFamily, 8.5f, FontStyle.Bold, GraphicsUnit.Point);
+        fTitle = new Font(Palette.TitleFamily, 22f, FontStyle.Bold, GraphicsUnit.Point);
+        fCount = new Font(Palette.MonoFamily, 10f, FontStyle.Bold, GraphicsUnit.Point);
+        fRowName = new Font(Palette.TitleFamily, 11.5f, FontStyle.Bold, GraphicsUnit.Point);
+        fRowVal = new Font(Palette.BodyFamily, 10.5f, FontStyle.Bold, GraphicsUnit.Point);
+        fHint = new Font(Palette.MonoFamily, 7.75f, FontStyle.Regular, GraphicsUnit.Point);
+        fReboot = new Font(Palette.TitleFamily, 15.5f, FontStyle.Bold, GraphicsUnit.Point);
+        fSub = new Font(Palette.BodyFamily, 9.25f, FontStyle.Regular, GraphicsUnit.Point);
+        fBtn = new Font(Palette.BodyFamily, 10.5f, FontStyle.Bold, GraphicsUnit.Point);
+        fBtnSmall = new Font(Palette.BodyFamily, 10f, FontStyle.Bold, GraphicsUnit.Point);
+        tm = new Timer(); tm.Interval = 15; tm.Tick += delegate { OnTick(); };
+    }
+    public bool IsRunning { get { return state == 1; } }
+    public void Begin(int totalSteps) {
+        rows.Clear(); total = Math.Max(1, totalSteps); state = 1; failCount = 0; canReboot = false; rebooting = false;
+        openT = 0f; endT = 0f; scroll = 0f; scrollTarget = 0f; hoverBtn = 0; downBtn = 0; shownAt = DateTime.UtcNow;
+        Visible = true; BringToFront(); if (IsHandleCreated) { Focus(); } if (!tm.Enabled) tm.Start(); Invalidate();
+    }
+    public int AddRow(string name, string value, int kind, bool fromPill, bool toPill) {
+        ApplyRow r = new ApplyRow(); r.Name = name; r.Value = value; r.Kind = kind; r.State = 0;
+        r.FromPill = fromPill; r.PillTo = toPill; r.PillT = fromPill ? 1f : 0f; r.Intro = 0f; r.DoneT = 0f;
+        rows.Add(r); scrollTarget = MaxScroll(); Invalidate(); return rows.Count - 1;
+    }
+    public void CompleteRow(int idx, bool ok, string value) {
+        if (idx < 0 || idx >= rows.Count) return;
+        ApplyRow r = rows[idx]; r.State = ok ? 1 : 2; if (value != null) r.Value = value;
+        if (!ok) r.PillTo = r.FromPill;
+        r.DoneT = 0f; Invalidate();
+    }
+    public void Finish(bool hasChanges, int failures) { state = 2; canReboot = hasChanges; failCount = failures; endT = 0f; hoverBtn = 0; downBtn = 0; Invalidate(); }
+    public void MarkRebooting() { rebooting = true; hoverBtn = 0; downBtn = 0; Invalidate(); }
+    public void CloseOverlay() { state = 0; rebooting = false; Visible = false; hoverBtn = 0; downBtn = 0; if (tm != null) tm.Stop(); }
+    Rectangle CardRect() { int w = Math.Min(760, Math.Max(520, Width - 80)); int h = Math.Min(570, Math.Max(500, Height - 60)); return new Rectangle((Width - w) / 2, (Height - h) / 2, w, h); }
+    RectangleF ListRect() { Rectangle c = CardRect(); return new RectangleF(c.X + 24, c.Y + 112, c.Width - 48, 276); }
+    float MaxScroll() { float content = rows.Count * 52f + 4f; float ms = content - ListRect().Height; return ms > 0f ? ms : 0f; }
+    Rectangle RebootRect() { Rectangle c = CardRect(); int closeW = 118, rebootW = 190, gap = 12; int closeX = c.Right - 32 - closeW; return new Rectangle(closeX - gap - rebootW, c.Y + 452, rebootW, 46); }
+    Rectangle CloseRect() { Rectangle c = CardRect(); return new Rectangle(c.Right - 32 - 118, c.Y + 452, 118, 46); }
+    int HitButton(int x, int y) {
+        if (state != 2 || rebooting) return 0;
+        if (CloseRect().Contains(x, y)) return 2;
+        if (canReboot && RebootRect().Contains(x, y)) return 1;
+        return 0;
+    }
+    void OnTick() {
+        if (!IsHandleCreated || !Visible) { tm.Stop(); return; }
+        float dt = (float)(DateTime.UtcNow - last).TotalMilliseconds; last = DateTime.UtcNow; if (dt <= 0) dt = 15f; if (dt > 80) dt = 80f;
+        if (openT < 1f) { openT += dt / 220f; if (openT > 1f) openT = 1f; }
+        if (state >= 2 && endT < 1f) { endT += dt / 240f; if (endT > 1f) endT = 1f; }
+        for (int i = 0; i < rows.Count; i++) {
+            ApplyRow r = rows[i];
+            if (r.Intro < 1f) { r.Intro += dt / 240f; if (r.Intro > 1f) r.Intro = 1f; }
+            if (r.State != 0 && r.DoneT < 1f) { r.DoneT += dt / 260f; if (r.DoneT > 1f) r.DoneT = 1f; }
+            float target = (r.State == 1) ? (r.PillTo ? 1f : 0f) : (r.FromPill ? 1f : 0f);
+            if (r.Kind == 1) { float d = target - r.PillT; if (Math.Abs(d) < 0.004f) r.PillT = target; else r.PillT += d * Math.Min(1f, dt / 1000f * 8.5f); }
+        }
+        float ds = scrollTarget - scroll;
+        if (Math.Abs(ds) > 0.3f) scroll += ds * Math.Min(1f, dt / 1000f * 13f); else scroll = scrollTarget;
+        Invalidate();
+    }
+    void UpdateCursor(Point p) {
+        int h = HitButton(p.X, p.Y);
+        if (h != hoverBtn) { hoverBtn = h; Cursor = h != 0 ? Cursors.Hand : Cursors.Default; Invalidate(); }
+    }
+    protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); UpdateCursor(e.Location); }
+    protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); if (hoverBtn != 0) { hoverBtn = 0; Cursor = Cursors.Default; Invalidate(); } }
+    protected override void OnMouseDown(MouseEventArgs e) {
+        base.OnMouseDown(e); if (e.Button != MouseButtons.Left) return;
+        Focus(); downBtn = HitButton(e.X, e.Y); Invalidate();
+    }
+    protected override void OnMouseUp(MouseEventArgs e) {
+        base.OnMouseUp(e); if (e.Button != MouseButtons.Left) return;
+        int was = downBtn; downBtn = 0;
+        if (was != 0 && HitButton(e.X, e.Y) == was) {
+            if (was == 2) { CloseOverlay(); if (ClosedByUser != null) ClosedByUser(this, EventArgs.Empty); }
+            else if (was == 1) { if (RebootClicked != null) RebootClicked(this, EventArgs.Empty); }
+        }
+        Invalidate();
+    }
+    protected override void OnMouseWheel(MouseEventArgs e) {
+        base.OnMouseWheel(e);
+        float ms = MaxScroll(); if (ms <= 0f) return;
+        scrollTarget -= (e.Delta / 120f) * 2.2f * 52f;
+        if (scrollTarget < 0f) scrollTarget = 0f; if (scrollTarget > ms) scrollTarget = ms;
+    }
+    protected override void OnKeyDown(KeyEventArgs e) {
+        if (e.KeyCode == Keys.Escape && state == 2 && !rebooting) { CloseOverlay(); if (ClosedByUser != null) ClosedByUser(this, EventArgs.Empty); e.Handled = true; }
+        base.OnKeyDown(e);
+    }
+    protected override void OnPaintBackground(PaintEventArgs e) { Theme.PaintBg(this, e.Graphics); }
+    void DrawSpinner(Graphics g, RectangleF r, Color c, float thick) {
+        float start = (float)((DateTime.UtcNow - shownAt).TotalMilliseconds * 0.42 % 360.0);
+        using (Pen p = new Pen(c, thick)) { p.StartCap = LineCap.Round; p.EndCap = LineCap.Round; g.DrawArc(p, r.X, r.Y, r.Width, r.Height, start, 250f); }
+    }
+    void DrawRowIcon(Graphics g, ApplyRow r, RectangleF ir) {
+        float pop = Art.EaseOutCubic(Math.Min(1f, r.DoneT));
+        if (r.State == 0) {
+            using (SolidBrush b = new SolidBrush(Color.FromArgb(32, 255, 150, 110))) g.FillEllipse(b, ir);
+            using (Pen p = new Pen(Color.FromArgb(90, 255, 176, 145), 1.2f)) g.DrawEllipse(p, ir);
+            DrawSpinner(g, RectangleF.Inflate(ir, -5f, -5f), Palette.RustLight, 2.1f);
+        } else if (r.State == 1) {
+            float s = 0.86f + 0.14f * pop;
+            RectangleF cr = new RectangleF(ir.X + ir.Width * (1f - s) / 2f, ir.Y + ir.Height * (1f - s) / 2f, ir.Width * s, ir.Height * s);
+            using (SolidBrush b = new SolidBrush(Color.FromArgb(54, 255, 128, 89))) g.FillEllipse(b, cr);
+            using (Pen p = new Pen(Color.FromArgb(190, 255, 150, 112), 1.25f)) g.DrawEllipse(p, cr);
+            using (Pen c = new Pen(Palette.RustLight, 2.2f)) {
+                c.StartCap = LineCap.Round; c.EndCap = LineCap.Round; c.LineJoin = LineJoin.Round;
+                g.DrawLines(c, new PointF[] {
+                    new PointF(cr.X + cr.Width * 0.27f, cr.Y + cr.Height * 0.52f),
+                    new PointF(cr.X + cr.Width * 0.44f, cr.Y + cr.Height * 0.69f),
+                    new PointF(cr.X + cr.Width * 0.75f, cr.Y + cr.Height * 0.34f) });
+            }
+        } else {
+            using (SolidBrush b = new SolidBrush(Color.FromArgb(48, 255, 96, 76))) g.FillEllipse(b, ir);
+            using (Pen p = new Pen(Color.FromArgb(200, 255, 120, 98), 1.25f)) g.DrawEllipse(p, ir);
+            using (Pen x = new Pen(Color.FromArgb(255, 190, 168), 2.1f)) {
+                x.StartCap = LineCap.Round; x.EndCap = LineCap.Round;
+                float a = 7.2f, b2 = ir.Width - 7.2f, y1 = ir.Y + 7.2f, y2 = ir.Bottom - 7.2f;
+                g.DrawLine(x, ir.X + a, y1, ir.Right - 7.2f, y2); g.DrawLine(x, ir.Right - a, y1, ir.X + 7.2f, y2);
+            }
+        }
+    }
+    void DrawRows(Graphics g, RectangleF lr) {
+        if (rows.Count == 0) {
+            TextRenderer.DrawText(g, "Подготовка…", fSub, Rectangle.Round(lr), Palette.Muted, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+            return;
+        }
+        using (GraphicsPath clip = Palette.Round(lr, 14)) {
+            GraphicsState st = g.Save(); g.SetClip(clip, CombineMode.Intersect);
+            float rowW = lr.Width - 10f;
+            for (int i = 0; i < rows.Count; i++) {
+                ApplyRow r = rows[i];
+                float intro = Art.EaseOutCubic(Math.Min(1f, r.Intro));
+                float top = lr.Y + 2f + i * 52f - scroll;
+                if (top + 52f < lr.Y - 8f || top > lr.Bottom + 8f) continue;
+                int xoff = (int)Math.Round((1f - intro) * 16f);
+                RectangleF rr = new RectangleF(lr.X + xoff, top, rowW, 48f);
+                using (GraphicsPath p = Palette.Round(rr, 12)) {
+                    if (r.State == 0) {
+                        using (SolidBrush b = new SolidBrush(Color.FromArgb((int)(28 * intro), 255, 128, 89))) g.FillPath(b, p);
+                        using (Pen pn = new Pen(Color.FromArgb((int)(95 * intro), 255, 150, 112), 1f)) g.DrawPath(pn, p);
+                    } else if (r.State == 2) {
+                        using (SolidBrush b = new SolidBrush(Color.FromArgb((int)(26 * intro), 255, 96, 76))) g.FillPath(b, p);
+                        using (Pen pn = new Pen(Color.FromArgb((int)(80 * intro), 255, 120, 98), 1f)) g.DrawPath(pn, p);
+                    } else {
+                        using (SolidBrush b = new SolidBrush(Color.FromArgb((int)(18 * intro), 250, 230, 210))) g.FillPath(b, p);
+                        using (Pen pn = new Pen(Color.FromArgb((int)(38 * intro), 130, 108, 90), 1f)) g.DrawPath(pn, p);
+                    }
+                }
+                RectangleF ir = new RectangleF(rr.X + 14f, rr.Y + (48f - 24f) / 2f, 24f, 24f);
+                DrawRowIcon(g, r, ir);
+                int tx = (int)(rr.X + 50f); int ty = (int)rr.Y; int th = 48;
+                float rightLimit = rr.Right - 16f;
+                if (r.Kind == 1) {
+                    RectangleF pill = new RectangleF(rr.Right - 16f - 46f, rr.Y + (48f - 20f) / 2f, 46f, 20f);
+                    Art.PillToggle(g, pill, r.PillT, false); rightLimit = pill.X - 12f;
+                }
+                string nm = r.Name + ":";
+                int nw = TextRenderer.MeasureText(g, nm, fRowName, new Size(2000, 40), TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
+                TextRenderer.DrawText(g, nm, fRowName, new Rectangle(tx, ty, nw + 2, th), Palette.Ink, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+                int vx = tx + nw + 7; int vw = (int)Math.Max(20f, rightLimit - vx);
+                Color vc = r.State == 2 ? Color.FromArgb(255, 168, 148) : (r.State == 0 ? Palette.RustSoft : Palette.RustLight);
+                if (vc.A < 255) vc = Color.FromArgb(255, vc);
+                TextRenderer.DrawText(g, r.Value, fRowVal, new Rectangle(vx, ty, vw, th), vc, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+            }
+            g.Restore(st);
+        }
+        float ms = MaxScroll();
+        if (ms > 0f) {
+            float trackH = lr.Height - 8f, thumbH = Math.Max(34f, trackH * lr.Height / (rows.Count * 52f + 4f));
+            float pos = Math.Max(0f, Math.Min(1f, scroll / ms)) * (trackH - thumbH);
+            using (GraphicsPath tp = Palette.Round(new RectangleF(lr.Right - 4f, lr.Y + 4f, 3f, trackH), 1.5f)) using (SolidBrush tb = new SolidBrush(Color.FromArgb(26, 255, 235, 220))) g.FillPath(tb, tp);
+            using (GraphicsPath th = Palette.Round(new RectangleF(lr.Right - 5f, lr.Y + 4f + pos, 5f, thumbH), 2.5f)) using (SolidBrush b = new SolidBrush(Color.FromArgb(150, 172, 154, 138))) g.FillPath(b, th);
+        }
+    }
+    void DrawButton(Graphics g, Rectangle r, string text, bool primary, Font font) {
+        bool hov = hoverBtn == (primary ? 1 : 2), down = downBtn == (primary ? 1 : 2);
+        float dy = down ? 1f : 0f;
+        RectangleF rr = new RectangleF(r.X, r.Y + dy, r.Width, r.Height);
+        using (GraphicsPath p = Palette.Round(rr, 12)) {
+            if (primary) {
+                Color c1 = hov ? Color.FromArgb(255, 191, 152) : Color.FromArgb(255, 176, 134);
+                Color c2 = hov ? Color.FromArgb(255, 143, 102) : Color.FromArgb(255, 128, 89);
+                using (LinearGradientBrush b = new LinearGradientBrush(new RectangleF(rr.X - 1, rr.Y - 1, rr.Width + 2, rr.Height + 2), c1, c2, 15f)) g.FillPath(b, p);
+                if (!down) using (Pen pn = new Pen(Color.FromArgb(180, 255, 200, 170), 1f)) g.DrawPath(pn, p);
+                Rectangle tr2 = Rectangle.Round(rr); tr2.Y -= 1;
+                TextRenderer.DrawText(g, text, font, tr2, Palette.RustInk, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+            } else {
+                using (SolidBrush b = new SolidBrush(Color.FromArgb(hov ? 46 : 22, 249, 215, 190))) g.FillPath(b, p);
+                using (Pen pn = new Pen(hov ? Palette.RustLight : Color.FromArgb(125, 221, 184, 155), 1.1f)) g.DrawPath(pn, p);
+                Rectangle tr2 = Rectangle.Round(rr); tr2.Y -= 1;
+                TextRenderer.DrawText(g, text, font, tr2, hov ? Palette.Ink : Color.FromArgb(238, 228, 216), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+            }
+        }
+    }
+    protected override void OnPaint(PaintEventArgs e) {
+        Graphics g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
+        float open = Art.EaseOutCubic(Math.Max(0f, Math.Min(1f, openT)));
+        using (SolidBrush veil = new SolidBrush(Color.FromArgb((int)(178 * open), 10, 9, 8))) g.FillRectangle(veil, 0, 0, Width, Height);
+        int yOff = (int)Math.Round((1f - open) * 20f);
+        GraphicsState st = g.Save(); g.TranslateTransform(0, yOff);
+        Rectangle card = CardRect();
+        for (int i = 3; i >= 1; i--) {
+            RectangleF sh = new RectangleF(card.X - i * 4, card.Y - i * 3 + 8, card.Width + i * 8, card.Height + i * 6);
+            using (GraphicsPath sp = Palette.Round(sh, 18 + i * 4)) using (SolidBrush sb = new SolidBrush(Color.FromArgb(26, 0, 0, 0))) g.FillPath(sb, sp);
+        }
+        using (GraphicsPath cp = Palette.Round(card, 18)) {
+            using (LinearGradientBrush bg = new LinearGradientBrush(new Rectangle(card.X, card.Y - 1, card.Width, card.Height + 2), Color.FromArgb(38, 32, 27), Color.FromArgb(20, 17, 14), 90f)) g.FillPath(bg, cp);
+            using (LinearGradientBrush sheen = new LinearGradientBrush(new Rectangle(card.X, card.Y, card.Width, 150), Color.FromArgb(20, 255, 230, 205), Color.FromArgb(0, 255, 230, 205), 90f)) {
+                GraphicsState ss = g.Save(); g.SetClip(cp, CombineMode.Intersect); g.FillRectangle(sheen, card.X, card.Y, card.Width, 150); g.Restore(ss);
+            }
+            if (state == 2 && rebooting) using (Pen glow = new Pen(Color.FromArgb(50, Palette.Rust), 4f)) g.DrawPath(glow, cp);
+            using (Pen pn = new Pen(Color.FromArgb(200, 255, 140, 102), 1.2f)) g.DrawPath(pn, cp);
+        }
+        int px = card.X + 32, pr = card.Right - 32, pw = card.Width - 64;
+        TextRenderer.DrawText(g, "RUSTLAB / ПРИМЕНЕНИЕ ИЗМЕНЕНИЙ", fKick, new Point(px, card.Y + 26), Palette.RustLight, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+        string title = state == 2 ? ((state == 2 && failCount == 0) ? "Изменения применены" : "Применение завершено") : "Применение изменений";
+        if (state == 1) title = "Применение изменений";
+        TextRenderer.DrawText(g, title, fTitle, new Rectangle(px, card.Y + 42, pw - 90, 36), Palette.Ink, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+        int done = 0; for (int i = 0; i < rows.Count; i++) if (rows[i].State != 0) done++;
+        string cnt = done + " / " + total;
+        TextRenderer.DrawText(g, cnt, fCount, new Rectangle(pr - 130, card.Y + 42, 130, 36), Palette.Muted, TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+        RectangleF track = new RectangleF(px, card.Y + 88, pw, 6);
+        using (GraphicsPath tp = Palette.Round(track, 3)) using (SolidBrush tb = new SolidBrush(Color.FromArgb(60, 255, 225, 200))) g.FillPath(tb, tp);
+        float prog = total > 0 ? (float)done / total : 0f; if (prog < 0f) prog = 0f; if (prog > 1f) prog = 1f;
+        if (prog > 0.005f) {
+            RectangleF fill = new RectangleF(px, card.Y + 88, Math.Max(6f, pw * prog), 6);
+            using (GraphicsPath fp = Palette.Round(fill, 3)) using (LinearGradientBrush fb = new LinearGradientBrush(new RectangleF(px - 1, fill.Y - 1, pw, 8), Palette.RustLight, Palette.Rust, 0f)) g.FillPath(fb, fp);
+        }
+        DrawRows(g, ListRect());
+        using (Pen dp = new Pen(Color.FromArgb(74, 64, 56), 1f)) g.DrawLine(dp, px, card.Y + 404, pr, card.Y + 404);
+        float cy = card.Y + 474f;
+        if (state == 1) {
+            DrawSpinner(g, new RectangleF(px, cy - 11f, 22f, 22f), Palette.Rust, 2.4f);
+            TextRenderer.DrawText(g, "Применяю изменения…", fRowVal, new Rectangle(px + 34, (int)cy - 15, pw - 220, 30), Palette.Ink, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+            TextRenderer.DrawText(g, "НЕ ЗАКРЫВАЙТЕ ОКНО", fHint, new Rectangle(pr - 200, (int)cy - 12, 200, 24), Palette.Dim, TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+        } else if (rebooting) {
+            DrawSpinner(g, new RectangleF(px, cy - 18f, 26f, 26f), Palette.Rust, 2.6f);
+            TextRenderer.DrawText(g, "Перезагрузка…", fReboot, new Rectangle(px + 40, (int)cy - 24, pw - 60, 30), Palette.Ink, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+            TextRenderer.DrawText(g, "Компьютер перезагружается. Не выключайте питание.", fSub, new Rectangle(px + 40, (int)cy + 4, pw - 60, 24), Palette.Muted, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+        } else {
+            float end = Art.EaseOutCubic(Math.Max(0f, Math.Min(1f, endT)));
+            Rectangle rb = RebootRect(), cb = CloseRect();
+            GraphicsState fs = g.Save(); g.TranslateTransform(0, (1f - end) * 10f);
+            int by = card.Y + 452;
+            string head = canReboot ? "Требуется перезагрузка" : (failCount > 0 ? "Изменения не применены" : "Готово");
+            Color hc = canReboot ? Palette.RustSoft : Palette.Ink;
+            TextRenderer.DrawText(g, head, fReboot, new Rectangle(px, card.Y + 432, pw, 30), hc, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+            string sub;
+            if (canReboot) sub = "Чтобы изменения вступили в силу, перезагрузите компьютер.";
+            else sub = "Все выбранные действия завершились с ошибкой.";
+            if (failCount > 0 && canReboot) sub += " Не выполнено: " + failCount + ".";
+            int subW = pw - (canReboot ? 340 : 140) - 10;
+            TextRenderer.DrawText(g, sub, fSub, new Rectangle(px, card.Y + 464, Math.Max(120, subW), 48), Palette.Muted, TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
+            if (canReboot) DrawButton(g, rb, "Перезагрузить", true, fBtn);
+            DrawButton(g, cb, canReboot ? "Позже" : "Закрыть", false, canReboot ? fBtnSmall : fBtn);
+            g.Restore(fs);
+        }
+        g.Restore(st);
+    }
+}
+
 class MainForm : Form {
     const int CatWin = 0, CatGame = 1, CatStart = 2, CatDel = 3;
     const string AdminMsg = "Перезайдите в программу от имени администратора";
     const int ListTop = 166, ListSide = 26, BottomH = 86;
     List<Tw> tws = new List<Tw>(); List<Toggle> togs = new List<Toggle>(); List<Card> cards = new List<Card>();
     Label status, countLabel; Tabs tabs; string stateFile; HashSet<string> applied = new HashSet<string>(); int activeTab = 0;
-    SiteButton bApply, bRec, bClean; MenuButton menuBtn; PopupMenu popup; Toast toast; OutsideClickFilter filter;
+    SiteButton bApply, bRec, bClean; MenuButton menuBtn; PopupMenu popup; Toast toast; OutsideClickFilter filter; ApplyOverlay overlay; string lastSummary = "";
     GPanel list; VirtualList startupList, uninstallList;
     List<StartupEntry> startup = new List<StartupEntry>(); List<UninstallItem> uninst = new List<UninstallItem>();
     bool startupLoaded, uninstLoaded;
@@ -1141,10 +1421,39 @@ class MainForm : Form {
             R(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "HideFileExt", "REG_DWORD", "0"), R(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "HideFileExt", "REG_DWORD", "1"));
     }
 
-    static void Run(string cmd, bool ps) {
+    void NameLabels() {
+        for (int i = 0; i < tws.Count; i++) {
+            Tw t = tws[i]; t.AName = t.Name; t.OnLabel = "Включено"; t.OffLabel = "Выключено";
+            switch (t.Name) {
+                case "Планирование GPU (HAGS)": t.AName = "HAGS"; t.OnLabel = "Включено"; t.OffLabel = "Выключено"; break;
+                case "MMCSS: приоритет игр": t.AName = "MMCSS"; t.OnLabel = "Игровой приоритет"; t.OffLabel = "Выключено"; break;
+                case "Приоритет активного окна": t.AName = "Приоритет активного окна"; t.OnLabel = "Выше у игры"; t.OffLabel = "Стандартный"; break;
+                case "Отключить Game DVR / запись": t.AName = "Game DVR"; t.OnLabel = "Отключено"; t.OffLabel = "Включено"; break;
+                case "Игровой режим Windows": t.AName = "Игровой режим"; t.OnLabel = "Включено"; t.OffLabel = "Выключено"; break;
+                case "Без оптимизации полного экрана": t.AName = "Оптимизация полного экрана"; t.OnLabel = "Отключена"; t.OffLabel = "Включена"; break;
+                case "Телеметрия выкл.": t.AName = "Телеметрия"; t.OnLabel = "Отключена"; t.OffLabel = "Включена"; break;
+                case "Схема питания: макс. производительность": t.AName = "План питания"; t.OnLabel = "Высокий"; t.OffLabel = "Сбалансированный"; break;
+                case "Rust: высокий приоритет процесса": t.AName = "Rust"; t.OnLabel = "Высокий приоритет"; t.OffLabel = "Обычный приоритет"; break;
+                case "Мышь без ускорения": t.AName = "Ускорение мыши"; t.OnLabel = "Отключено"; t.OffLabel = "Включено"; break;
+                case "Меню без задержки": t.AName = "Задержка меню"; t.OnLabel = "Без задержки"; t.OffLabel = "Стандартная"; break;
+                case "Без анимации окон": t.AName = "Анимация окон"; t.OnLabel = "Отключена"; t.OffLabel = "Включена"; break;
+                case "Быстрый запуск программ": t.AName = "Задержка автозагрузки"; t.OnLabel = "Отключена"; t.OffLabel = "Стандартная"; break;
+                case "Отключить гибернацию": t.AName = "Гибернация"; t.OnLabel = "Отключена"; t.OffLabel = "Включена"; break;
+                case "Без советов и рекламы Windows": t.AName = "Реклама Windows"; t.OnLabel = "Отключена"; t.OffLabel = "Включена"; break;
+                case "Показывать расширения файлов": t.AName = "Расширения файлов"; t.OnLabel = "Показаны"; t.OffLabel = "Скрыты"; break;
+            }
+        }
+    }
+
+    static void Pump(int ms) { DateTime end = DateTime.UtcNow.AddMilliseconds(ms); while (DateTime.UtcNow < end) { Application.DoEvents(); System.Threading.Thread.Sleep(10); } }
+    static bool Run(string cmd, bool ps) {
         ProcessStartInfo si = ps ? new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + cmd + "\"") : new ProcessStartInfo("cmd.exe", "/c " + cmd);
         si.CreateNoWindow = true; si.UseShellExecute = false; si.WindowStyle = ProcessWindowStyle.Hidden;
-        try { Process p = Process.Start(si); p.WaitForExit(120000); } catch { }
+        try {
+            Process p = Process.Start(si); DateTime end = DateTime.UtcNow.AddMilliseconds(120000);
+            while (!p.WaitForExit(25)) { Application.DoEvents(); if (DateTime.UtcNow > end) { try { p.Kill(); } catch { } return false; } }
+            return p.ExitCode == 0;
+        } catch { return false; }
     }
 
     public MainForm() {
@@ -1162,7 +1471,7 @@ class MainForm : Form {
         string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "LabOpti");
         Directory.CreateDirectory(dir); stateFile = Path.Combine(dir, "state.txt");
 #endif
-        Defs();
+        Defs(); NameLabels();
         if (File.Exists(stateFile)) foreach (string l in File.ReadAllLines(stateFile)) if (l.Length > 0) applied.Add(l);
 
         BrandIcon icon = new BrandIcon(); icon.Location = new Point(30, 18); Controls.Add(icon);
@@ -1171,7 +1480,7 @@ class MainForm : Form {
         menuBtn = new MenuButton(); menuBtn.Size = new Size(122, 44); menuBtn.Location = new Point(ClientSize.Width - 30 - menuBtn.Width, 20); menuBtn.Anchor = AnchorStyles.Top | AnchorStyles.Right; Controls.Add(menuBtn);
         menuBtn.Click += delegate { if (popup.IsOpen) CloseMenu(); else OpenMenu(); };
 
-        tabs = new Tabs(); tabs.Labels = new string[] { "Windows", "Игры", "Запуск", "Удаление" }; tabs.Location = new Point(30, 92); tabs.Size = new Size(456, 44); Controls.Add(tabs);
+        tabs = new Tabs(); tabs.Labels = new string[] { "Windows", "Игры", "Автозагрузка", "Удаление" }; tabs.Location = new Point(30, 92); tabs.Size = new Size(500, 44); Controls.Add(tabs);
         tabs.Changed += delegate { activeTab = tabs.Selected; Relayout(true); };
 
         bClean = new SiteButton("Очистить временные файлы", false); bClean.Size = new Size(228, 44); bClean.Location = new Point(ClientSize.Width - 30 - bClean.Width, 92); bClean.Anchor = AnchorStyles.Top | AnchorStyles.Right; Controls.Add(bClean);
@@ -1230,6 +1539,12 @@ class MainForm : Form {
             tg.Changed += TweakToggled;
             c.Controls.Add(tg); togs.Add(tg); cards.Add(c); list.Controls.Add(c); y += 90;
         }
+        overlay = new ApplyOverlay(); overlay.Dock = DockStyle.Fill; Controls.Add(overlay);
+        overlay.RebootClicked += delegate {
+            overlay.MarkRebooting(); Application.DoEvents();
+            RebootPc();
+        };
+        FormClosing += delegate(object s, FormClosingEventArgs e) { if (overlay != null && overlay.IsRunning) e.Cancel = true; };
         tabs.Selected = activeTab; tabs.Snap();
         Relayout(false);
         UpdateApplyButton();
@@ -1246,6 +1561,24 @@ class MainForm : Form {
             if (pvSet == "1") { Timer t = new Timer(); t.Interval = 750; t.Tick += delegate { t.Stop(); t.Dispose(); OpenSettings(); }; t.Start(); }
             string pvToast = Environment.GetEnvironmentVariable("LABOPTI_PREVIEW_TOAST");
             if (pvToast == "1") { Timer t = new Timer(); t.Interval = 900; t.Tick += delegate { t.Stop(); t.Dispose(); ShowAdminNotice(); }; t.Start(); }
+            string pvApply = Environment.GetEnvironmentVariable("LABOPTI_PREVIEW_APPLY");
+            if (pvApply == "1") {
+                Environment.SetEnvironmentVariable("LABOPTI_PREVIEW_FAKE_APPLY", "1");
+                Timer t = new Timer(); t.Interval = 1100;
+                t.Tick += delegate {
+                    t.Stop(); t.Dispose();
+                    applied.Add(tws[1].Name); togs[1].Set(false, false); cards[1].SetLit(false, false);
+                    togs[6].Set(true, true); cards[6].Lit = true;
+                    togs[7].Set(true, true); cards[7].Lit = true;
+                    togs[10].Set(true, true); cards[10].Lit = true;
+                    if (!startupLoaded) { LoadStartup(); startupLoaded = true; BuildStartupRows(false); }
+                    foreach (StartupEntry se in startup) if (se.Name == "SecurityHealth") se.Desired = true;
+                    foreach (VRow r in startupList.Rows) { StartupEntry se = r.Data as StartupEntry; if (se != null) { r.Checked = se.Desired; r.Anim = se.Desired ? 1f : 0f; } }
+                    startupList.Invalidate();
+                    UpdateCountLabel(); UpdateApplyButton(); ApplyAll();
+                };
+                t.Start();
+            }
 #endif
         };
     }
@@ -1553,7 +1886,8 @@ class MainForm : Form {
     int RunCmdWait(string args, int timeoutMs) {
         try {
             ProcessStartInfo si = new ProcessStartInfo("cmd.exe", args); si.CreateNoWindow = true; si.UseShellExecute = false; si.WindowStyle = ProcessWindowStyle.Hidden;
-            Process p = Process.Start(si); if (!p.WaitForExit(timeoutMs)) { try { p.Kill(); } catch { } return -1; }
+            Process p = Process.Start(si); DateTime end = DateTime.UtcNow.AddMilliseconds(timeoutMs);
+            while (!p.WaitForExit(25)) { Application.DoEvents(); if (DateTime.UtcNow > end) { try { p.Kill(); } catch { } return -1; } }
             return p.ExitCode;
         } catch { return -1; }
     }
@@ -1571,33 +1905,59 @@ class MainForm : Form {
 
     void ApplyAll() {
         if (!IsAdmin()) { ShowAdminNotice(); return; }
+        if (overlay != null && overlay.Visible) return;
         int twPend = CountPendingTweaks(), stPend = CountPendingStartup(), delPend = CountPendingDeletes();
         if (twPend + stPend + delPend == 0) {
             SetStatus("Нет изменений для применения.");
-            MessageBox.Show(this, "Нет изменений для применения.", "LabOpti", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            toast.ShowMessage("Нет изменений для применения.", ClientSize.Width / 2, ClientSize.Height - BottomH - 10);
             return;
         }
         if (delPend > 0) {
             DialogResult dr = MessageBox.Show(this, "Удалить отмеченные программы и службы: " + delPend + "?\nЭто действие нельзя отменить.", "LabOpti", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
             if (dr != DialogResult.Yes) return;
         }
-        Cursor = Cursors.WaitCursor;
-        int twDone = 0, stDone = 0, stFail = 0, delDone = 0, delFail = 0; string lastDelFail = "";
+        bool fake = false;
+#if PREVIEW
+        fake = Environment.GetEnvironmentVariable("LABOPTI_PREVIEW_FAKE_APPLY") == "1";
+#endif
+        CloseMenu(); Cursor = Cursors.Default;
+        int total = twPend + stPend + delPend;
+        overlay.Begin(total);
+        Pump(140);
+        int twDone = 0, twFail = 0, stDone = 0, stFail = 0, delDone = 0, delFail = 0;
         for (int i = 0; i < tws.Count; i++) {
-            bool was = applied.Contains(tws[i].Name), cur = togs[i].Checked;
-            if (cur != was) {
-                SetStatus((cur ? "Применяю: " : "Откатываю: ") + tws[i].Name); Application.DoEvents();
-                Run(cur ? tws[i].On : tws[i].Off, false);
-                if (cur) applied.Add(tws[i].Name); else applied.Remove(tws[i].Name);
-                twDone++;
+            Tw t = tws[i];
+            bool was = applied.Contains(t.Name), cur = togs[i].Checked;
+            if (cur == was) continue;
+            string val = cur ? t.OnLabel : t.OffLabel;
+            int row = overlay.AddRow(t.AName, val, 1, was, cur);
+            Pump(180);
+            SetStatus((cur ? "Применяю: " : "Откатываю: ") + t.Name);
+            bool ok;
+            if (fake) { Pump(220); ok = true; } else ok = Run(cur ? t.On : t.Off, false);
+            if (ok) {
+                if (cur) applied.Add(t.Name); else applied.Remove(t.Name);
+                twDone++; overlay.CompleteRow(row, true, val);
+            } else {
+                twFail++; overlay.CompleteRow(row, false, "Не удалось");
+                togs[i].Set(was, true); cards[i].SetLit(was, true);
             }
+            Pump(ok ? 200 : 320);
         }
-        if (twDone > 0) SaveState();
+        if (twDone > 0 || twFail > 0) SaveState();
         if (startupLoaded) {
             foreach (StartupEntry e in startup) {
                 if (e.Desired == e.Enabled) continue;
-                SetStatus("Автозагрузка: " + e.Name); Application.DoEvents();
-                if (ApplyStartupChange(e)) { e.Enabled = e.Desired; stDone++; } else { e.Desired = e.Enabled; stFail++; }
+                bool from = e.Enabled, to = e.Desired;
+                string val = to ? "Включено" : "Выключено";
+                int row = overlay.AddRow("Автозагрузка · " + e.Name, val, 1, from, to);
+                Pump(180);
+                SetStatus("Автозагрузка: " + e.Name);
+                bool ok;
+                if (fake) { Pump(220); ok = true; } else ok = ApplyStartupChange(e);
+                if (ok) { e.Enabled = e.Desired; stDone++; overlay.CompleteRow(row, true, val); }
+                else { e.Desired = e.Enabled; stFail++; overlay.CompleteRow(row, false, "Не удалось"); }
+                Pump(ok ? 200 : 300);
             }
             foreach (VRow r in startupList.Rows) { StartupEntry e = r.Data as StartupEntry; if (e != null) { r.Checked = e.Desired; r.Anim = e.Desired ? 1f : 0f; } }
             startupList.Invalidate();
@@ -1605,12 +1965,17 @@ class MainForm : Form {
         bool uninstChanged = false;
         foreach (UninstallItem it in uninst) {
             if (!it.Pending || it.Removed) continue;
-            SetStatus("Удаляю: " + it.Name); Application.DoEvents();
+            int row = overlay.AddRow("Удаление · " + it.Name, "Удаляется…", 0, false, false);
+            Pump(160);
+            SetStatus("Удаляю: " + it.Name);
             bool ok;
-            if (it.IsService) ok = RunCmdWait("/c sc stop \"" + it.ServiceName + "\" >nul 2>&1 & sc delete \"" + it.ServiceName + "\"", 9000) == 0;
+            if (fake) { Pump(260); ok = true; }
+            else if (it.IsService) ok = RunCmdWait("/c sc stop \"" + it.ServiceName + "\" >nul 2>&1 & sc delete \"" + it.ServiceName + "\"", 9000) == 0;
             else ok = RunProgramUninstall(it);
-            if (ok) { it.Pending = false; it.Removed = true; delDone++; uninstChanged = true; }
-            else { it.Pending = false; delFail++; lastDelFail = it.Name; uninstChanged = true; }
+            it.Pending = false; uninstChanged = true;
+            if (ok) { it.Removed = true; delDone++; overlay.CompleteRow(row, true, "Удалено"); }
+            else { delFail++; overlay.CompleteRow(row, false, "Не удалось удалить"); }
+            Pump(ok ? 220 : 320);
         }
         if (uninstChanged) BuildUninstallRows(uninstLoaded && uninstallList.Visible);
         Cursor = Cursors.Default;
@@ -1619,15 +1984,28 @@ class MainForm : Form {
         if (twDone > 0) parts.Add("твиков: " + twDone);
         if (stDone > 0) parts.Add("автозагрузка: " + stDone);
         if (delDone > 0) parts.Add("удаление: " + delDone);
+        if (twFail > 0) parts.Add("не удалось (твики): " + twFail);
         if (stFail > 0) parts.Add("не удалось (автозагрузка): " + stFail);
         if (delFail > 0) parts.Add("не удалось удалить: " + delFail);
-        string summary = parts.Count > 0 ? string.Join(", ", parts.ToArray()) : "Изменений нет.";
-        SetStatus("Готово. " + summary + ".");
-        string msg = "Выполнено: " + summary + ".";
-        if (twDone > 0) msg += "\nДля части твиков нужна перезагрузка ПК.";
-        if (delDone > 0) msg += "\nНекоторые программы могут показать своё окно удаления.";
-        if (delFail > 0 && lastDelFail.Length > 0) msg += "\nНе удалось удалить: " + lastDelFail + " (системная защита или служба занята).";
-        MessageBox.Show(this, msg, "LabOpti", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        lastSummary = parts.Count > 0 ? string.Join(", ", parts.ToArray()) : "Изменений нет.";
+        SetStatus("Готово. " + lastSummary + ".");
+        overlay.Finish(twDone + stDone + delDone > 0, twFail + stFail + delFail);
+        Pump(80);
+    }
+
+    void RebootPc() {
+#if PREVIEW
+        SetStatus("Перезагрузка ПК (предпросмотр).");
+        Application.DoEvents();
+        return;
+#else
+        SetStatus("Перезагрузка ПК...");
+        try {
+            ProcessStartInfo si = new ProcessStartInfo("shutdown.exe", "/r /t 0 /f");
+            si.CreateNoWindow = true; si.UseShellExecute = false; si.WindowStyle = ProcessWindowStyle.Hidden;
+            Process.Start(si);
+        } catch { }
+#endif
     }
 
     // ---------- Меню ----------
