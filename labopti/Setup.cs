@@ -188,7 +188,7 @@ class SCheck : Control {
 }
 
 class Setup : Form {
-    Label info; SBtn go; SCheck desk;
+    Label info; SBtn go; SCheck desk; SCheck eula;
     protected override void OnPaintBackground(PaintEventArgs e) {
         if (STheme.Bg != null && STheme.Bg.Size == ClientSize) e.Graphics.DrawImageUnscaled(STheme.Bg, 0, 0);
         else { e.Graphics.Clear(SPalette.Bg); }
@@ -214,10 +214,12 @@ class Setup : Form {
         SKicker kick = new SKicker("RUSTLAB / УСТАНОВКА ДЛЯ WINDOWS"); kick.Location = new Point(92, 58); kick.Width = 420; Controls.Add(kick);
         Label s = new Label(); s.Text = "Твикер для игр и Windows. Установщик скопирует программу в Program Files и создаст ярлыки."; s.ForeColor = SPalette.Muted; s.BackColor = Color.Transparent; s.AutoSize = false; s.Size = new Size(492, 48); s.Location = new Point(34, 104); Controls.Add(s);
         desk = new SCheck("Создать ярлык на рабочем столе"); desk.Checked = true; desk.Size = new Size(340, 28); desk.Location = new Point(34, 164); Controls.Add(desk);
-        info = new Label(); info.ForeColor = SPalette.Muted; info.BackColor = Color.Transparent; info.Font = new Font(SPalette.MonoFamily, 8.5f, FontStyle.Regular, GraphicsUnit.Point); info.AutoSize = false; info.Size = new Size(492, 44); info.Location = new Point(34, 206); Controls.Add(info);
-        go = new SBtn("Установить"); go.Primary = true; go.Width = 210; go.Height = 48; go.Location = new Point(32, 268); Controls.Add(go);
+        eula = new SCheck("Я прочитал и принимаю лицензионное соглашение (EULA)"); eula.Checked = false; eula.Size = new Size(492, 28); eula.Location = new Point(34, 196); Controls.Add(eula);
+        eula.Click += delegate { go.Enabled = eula.Checked; };
+        info = new Label(); info.ForeColor = SPalette.Muted; info.BackColor = Color.Transparent; info.Font = new Font(SPalette.MonoFamily, 8.5f, FontStyle.Regular, GraphicsUnit.Point); info.AutoSize = false; info.Size = new Size(492, 44); info.Location = new Point(34, 232); Controls.Add(info);
+        go = new SBtn("Установить"); go.Primary = true; go.Width = 210; go.Height = 48; go.Location = new Point(32, 282); go.Enabled = false; Controls.Add(go);
         go.Click += delegate { Install(); };
-        Label note = new Label(); note.Text = "WINDOWS 10 / 11 · УСТАНОВЩИК БЕЗ ЦИФРОВОЙ ПОДПИСИ"; note.ForeColor = SPalette.Dim; note.BackColor = Color.Transparent; note.Font = new Font(SPalette.MonoFamily, 7.5f, FontStyle.Regular, GraphicsUnit.Point); note.AutoSize = false; note.Size = new Size(492, 20); note.Location = new Point(34, 340); Controls.Add(note);
+        Label note = new Label(); note.Text = "WINDOWS 10 / 11 · УСТАНОВЩИК БЕЗ ЦИФРОВОЙ ПОДПИСИ"; note.ForeColor = SPalette.Dim; note.BackColor = Color.Transparent; note.Font = new Font(SPalette.MonoFamily, 7.5f, FontStyle.Regular, GraphicsUnit.Point); note.AutoSize = false; note.Size = new Size(492, 20); note.Location = new Point(34, 346); Controls.Add(note);
     }
     static void Sh(string cmd) {
         ProcessStartInfo si = new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + cmd + "\"");
@@ -230,6 +232,7 @@ class Setup : Form {
     bool done; string exePath;
     void Install() {
         if (done) { try { Process.Start(exePath); } catch { } Close(); return; }
+        if (!eula.Checked) { info.ForeColor = SPalette.RustLight; info.Text = "Сначала примите лицензионное соглашение."; return; }
         try {
             go.Enabled = false; info.Text = "Копирую файлы..."; Application.DoEvents();
             string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "LabOpti");
