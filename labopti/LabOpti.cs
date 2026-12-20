@@ -1559,6 +1559,8 @@ class MainForm : Form {
             if (pvMenu == "1") { Timer t = new Timer(); t.Interval = 800; t.Tick += delegate { t.Stop(); t.Dispose(); OpenMenu(); }; t.Start(); }
             string pvSet = Environment.GetEnvironmentVariable("LABOPTI_PREVIEW_SETTINGS");
             if (pvSet == "1") { Timer t = new Timer(); t.Interval = 750; t.Tick += delegate { t.Stop(); t.Dispose(); OpenSettings(); }; t.Start(); }
+            string pvAbout = Environment.GetEnvironmentVariable("LABOPTI_PREVIEW_ABOUT");
+            if (pvAbout == "1") { Timer t = new Timer(); t.Interval = 750; t.Tick += delegate { t.Stop(); t.Dispose(); OpenAbout(); }; t.Start(); }
             string pvToast = Environment.GetEnvironmentVariable("LABOPTI_PREVIEW_TOAST");
             if (pvToast == "1") { Timer t = new Timer(); t.Interval = 900; t.Tick += delegate { t.Stop(); t.Dispose(); ShowAdminNotice(); }; t.Start(); }
             string pvApply = Environment.GetEnvironmentVariable("LABOPTI_PREVIEW_APPLY");
@@ -2034,11 +2036,14 @@ class MainForm : Form {
         if (action == 1) { Timer t = new Timer(); t.Interval = 170; t.Tick += delegate { t.Stop(); t.Dispose(); OpenSettings(); }; t.Start(); }
         else if (action == 2) Art.OpenUrl("https://discord.com/invite/qjAJckRta");
         else if (action == 3) Art.OpenUrl("https://gagagus2281.github.io/rustlab/");
-        else if (action == 4) MessageBox.Show(this, "LabOpti 1.0\nТвикер для Windows и Rust: твики системы, автозагрузка, удаление программ и служб, точки восстановления.\n\nRustLab · неофициальный проект", "О программе", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        else if (action == 4) { Timer t = new Timer(); t.Interval = 170; t.Tick += delegate { t.Stop(); t.Dispose(); OpenAbout(); }; t.Start(); }
         else if (action == 5) Close();
     }
     void OpenSettings() {
         using (SettingsForm sf = new SettingsForm()) sf.ShowDialog(this);
+    }
+    void OpenAbout() {
+        using (AboutForm af = new AboutForm()) af.ShowDialog(this);
     }
     protected override void OnDeactivate(EventArgs e) { if (popup != null && popup.IsOpen) CloseMenu(); base.OnDeactivate(e); }
     protected override void OnKeyDown(KeyEventArgs e) { if (e.KeyCode == Keys.Escape && popup != null && popup.IsOpen) { CloseMenu(); e.Handled = true; } base.OnKeyDown(e); }
@@ -2062,6 +2067,442 @@ class MainForm : Form {
 }
 
 static class Program { [STAThread] static void Main() { MainForm.Start(); } }
+
+// Страница «О программе»: отдельное окно в стиле приложения со всей информацией о LabOpti.
+class AboutForm : Form {
+    GPanel scroll; AboutContent content; SiteButton btnClose; SiteButton[] footerBtns; Label foot; Font footerFont; Timer fade, scrollTimer = null;
+
+    public AboutForm() {
+        Text = "LabOpti — о программе";
+        ClientSize = new Size(820, 700);
+        StartPosition = FormStartPosition.CenterParent;
+        FormBorderStyle = FormBorderStyle.Sizable;
+        MaximizeBox = true; MinimizeBox = false; ShowInTaskbar = false;
+        MinimumSize = new Size(620, 460);
+        BackColor = Palette.Bg; ForeColor = Palette.Ink;
+        Font = new Font(Palette.BodyFamily, 9.75f, FontStyle.Regular, GraphicsUnit.Point);
+        DoubleBuffered = true; ResizeRedraw = true; KeyPreview = true; Opacity = 0;
+        SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint, true);
+        RebuildBg();
+
+        BrandIcon icon = new BrandIcon(); icon.Location = new Point(28, 16); icon.Size = new Size(42, 42); Controls.Add(icon);
+        Label title = new Label(); title.Text = "О программе"; title.Font = new Font(Palette.TitleFamily, 21f, FontStyle.Bold, GraphicsUnit.Point); title.ForeColor = Palette.Ink; title.BackColor = Color.Transparent; title.AutoSize = true; title.Location = new Point(84, 12); Controls.Add(title);
+        Kicker kick = new Kicker("RUSTLAB / LABOPTI 1.0"); kick.Location = new Point(86, 50); kick.Width = TextRenderer.MeasureText(kick.Text, kick.Font, new Size(4000, 200), TextFormatFlags.NoPadding).Width + 22; Controls.Add(kick);
+        btnClose = new SiteButton("Закрыть", false); btnClose.Size = new Size(124, 40); btnClose.Font = new Font(Palette.BodyFamily, 9.5f, FontStyle.Bold, GraphicsUnit.Point); btnClose.Location = new Point(ClientSize.Width - 28 - btnClose.Width, 22); btnClose.Anchor = AnchorStyles.Top | AnchorStyles.Right; Controls.Add(btnClose);
+        btnClose.Click += delegate { Close(); };
+
+        scroll = new GPanel(); scroll.Location = new Point(24, 88); scroll.Size = new Size(ClientSize.Width - 48, ClientSize.Height - 88 - 68); scroll.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right; scroll.AutoScroll = true; scroll.BackColor = Palette.Bg; scroll.TabStop = false; Controls.Add(scroll);
+        content = new AboutContent(); content.Location = new Point(0, 0); scroll.Controls.Add(content);
+        scroll.ClientSizeChanged += delegate { LayoutContent(); };
+        scroll.MouseWheel += delegate(object s, MouseEventArgs e) { ScrollBy(-e.Delta); MarkHandled(e); };
+        content.MouseWheel += delegate(object s, MouseEventArgs e) { ScrollBy(-e.Delta); MarkHandled(e); };
+
+        footerFont = new Font(Palette.BodyFamily, 9f, FontStyle.Bold, GraphicsUnit.Point);
+        string[] footerTexts = new string[] { "Сайт RustLab", "Лицензия (EULA)", "Конфиденциальность", "Discord" };
+        footerBtns = new SiteButton[footerTexts.Length];
+        for (int i = 0; i < footerTexts.Length; i++) {
+            SiteButton b = new SiteButton(footerTexts[i], false);
+            b.Font = footerFont; b.Size = new Size(10, 40); b.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            Controls.Add(b); footerBtns[i] = b;
+        }
+        footerBtns[0].Click += delegate { Art.OpenUrl("https://gagagus2281.github.io/rustlab/"); };
+        footerBtns[1].Click += delegate { Art.OpenUrl("https://gagagus2281.github.io/rustlab/eula.html"); };
+        footerBtns[2].Click += delegate { Art.OpenUrl("https://gagagus2281.github.io/rustlab/privacy.html"); };
+        footerBtns[3].Click += delegate { Art.OpenUrl("https://discord.com/invite/qjAJckRta"); };
+        foot = new Label(); foot.Text = "LABOPTI 1.0"; foot.Font = new Font(Palette.MonoFamily, 7.5f, FontStyle.Regular, GraphicsUnit.Point); foot.ForeColor = Palette.Dim; foot.BackColor = Color.Transparent; foot.AutoSize = false; foot.Size = new Size(110, 20); foot.TextAlign = ContentAlignment.MiddleRight; foot.Location = new Point(ClientSize.Width - 28 - foot.Width, ClientSize.Height - 46); foot.Anchor = AnchorStyles.Bottom | AnchorStyles.Right; Controls.Add(foot);
+        LayoutFooter();
+
+        fade = new Timer(); fade.Interval = 15;
+        fade.Tick += delegate { Opacity = Math.Min(1.0, Opacity + 0.12); if (Opacity >= 1.0) fade.Stop(); };
+        Shown += delegate {
+            fade.Start(); LayoutContent();
+#if PREVIEW
+            string pvScroll = Environment.GetEnvironmentVariable("LABOPTI_PREVIEW_ABOUT_SCROLL");
+            if (pvScroll == "bottom") {
+                scrollTimer = new Timer(); scrollTimer.Interval = 700;
+                scrollTimer.Tick += delegate { scrollTimer.Stop(); scrollTimer.Dispose(); ScrollTo(int.MaxValue / 2); };
+                scrollTimer.Start();
+            }
+#endif
+        };
+    }
+
+    void LayoutFooter() {
+        if (footerBtns == null) return;
+        bool compact = ClientSize.Width < 700;
+        int pad = compact ? 24 : 38, gap = compact ? 6 : 8, x = compact ? 22 : 26, y = ClientSize.Height - 56;
+        for (int i = 0; i < footerBtns.Length; i++) {
+            SiteButton b = footerBtns[i];
+            int w = TextRenderer.MeasureText(b.Text, footerFont, new Size(4000, 200), TextFormatFlags.NoPadding).Width + pad;
+            b.Size = new Size(w, 40); b.Location = new Point(x, y); x += w + gap;
+        }
+        if (foot != null) foot.Location = new Point(ClientSize.Width - 28 - foot.Width, y + 10);
+    }
+    static void MarkHandled(MouseEventArgs e) { HandledMouseEventArgs h = e as HandledMouseEventArgs; if (h != null) h.Handled = true; }
+    void LayoutContent() {
+        if (scroll == null || content == null) return;
+        int w = scroll.ClientSize.Width; if (w < 200) return;
+        content.Relayout(w);
+        scroll.AutoScrollMinSize = new Size(0, content.TotalHeight);
+    }
+    void RebuildBg() {
+        Bitmap old = Tag as Bitmap; Bitmap nb = Theme.BuildBitmap(ClientSize); Tag = nb; if (old != null) old.Dispose();
+    }
+    protected override void OnLoad(EventArgs e) {
+        base.OnLoad(e);
+        Rectangle wa = Screen.FromControl(Owner != null ? (Control)Owner : this).WorkingArea;
+        int cw = Math.Max(600, Math.Min(820, wa.Width - 60));
+        int ch = Math.Max(420, Math.Min(700, wa.Height - 90));
+        ClientSize = new Size(cw, ch);
+    }
+    protected override void OnResize(EventArgs e) {
+        base.OnResize(e);
+        if (ClientSize.Width > 0 && ClientSize.Height > 0) {
+            Bitmap cur = Tag as Bitmap;
+            if (cur == null || cur.Size != ClientSize) { RebuildBg(); Invalidate(true); }
+        }
+        if (foot != null) foot.Visible = ClientSize.Width >= 760;
+        LayoutFooter();
+        if (scroll != null) LayoutContent();
+    }
+    protected override void OnPaintBackground(PaintEventArgs e) {
+        Bitmap b = Tag as Bitmap;
+        if (b == null) { e.Graphics.Clear(BackColor); return; }
+        e.Graphics.DrawImageUnscaled(b, 0, 0);
+    }
+    protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Art.DarkTitle(Handle); }
+    void ScrollTo(int y) {
+        if (scroll == null) return;
+        int max = Math.Max(0, scroll.AutoScrollMinSize.Height - scroll.ClientSize.Height);
+        if (y < 0) y = 0; if (y > max) y = max;
+        scroll.AutoScrollPosition = new Point(0, y);
+    }
+    void ScrollBy(int dy) { if (scroll != null) ScrollTo(-scroll.AutoScrollPosition.Y + dy); }
+    protected override void OnMouseWheel(MouseEventArgs e) { ScrollBy(-e.Delta); base.OnMouseWheel(e); }
+    protected override void OnKeyDown(KeyEventArgs e) {
+        int page = Math.Max(80, (scroll == null ? 400 : scroll.ClientSize.Height) - 70);
+        if (e.KeyCode == Keys.Escape) { Close(); e.Handled = true; return; }
+        if (e.KeyCode == Keys.PageDown) { ScrollBy(page); e.Handled = true; return; }
+        if (e.KeyCode == Keys.PageUp) { ScrollBy(-page); e.Handled = true; return; }
+        if (e.KeyCode == Keys.Down) { ScrollBy(56); e.Handled = true; return; }
+        if (e.KeyCode == Keys.Up) { ScrollBy(-56); e.Handled = true; return; }
+        if (e.KeyCode == Keys.Home) { ScrollTo(0); e.Handled = true; return; }
+        if (e.KeyCode == Keys.End) { ScrollTo(int.MaxValue / 2); e.Handled = true; return; }
+        base.OnKeyDown(e);
+    }
+    protected override void Dispose(bool disposing) {
+        if (disposing) {
+            if (fade != null) { try { fade.Stop(); fade.Dispose(); } catch { } }
+            if (scrollTimer != null) { try { scrollTimer.Stop(); scrollTimer.Dispose(); } catch { } }
+            if (footerFont != null) { try { footerFont.Dispose(); } catch { } }
+            Bitmap b = Tag as Bitmap; Tag = null; if (b != null) { try { b.Dispose(); } catch { } }
+        }
+        base.Dispose(disposing);
+    }
+}
+
+// Содержимое страницы «О программе»: прокручиваемая колонка карточек, нарисованная в стиле LabOpti.
+class AboutContent : Control {
+    class TextOp { public Rectangle R; public string Text; public Font Font; public Color Color; public TextFormatFlags Flags; }
+    class ShapeOp { public int Kind; public RectangleF R; public Color Fill, Border; public float Radius, BorderW; }
+    class CardOp { public RectangleF R; public int Style; public List<ShapeOp> Shapes = new List<ShapeOp>(); public List<TextOp> Texts = new List<TextOp>(); }
+
+    const TextFormatFlags FSingle = TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
+    const TextFormatFlags FWrap = TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
+
+    List<CardOp> cards = new List<CardOp>();
+    int totalH;
+    Font fHero, fCardTitle, fHead, fBody, fLead, fSmall, fMono, fChip, fNum, fKV;
+
+    public int TotalHeight { get { return totalH; } }
+
+    public AboutContent() {
+        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true);
+        BackColor = Color.Transparent;
+        fHero = new Font(Palette.TitleFamily, 21f, FontStyle.Bold, GraphicsUnit.Point);
+        fCardTitle = new Font(Palette.TitleFamily, 14.5f, FontStyle.Bold, GraphicsUnit.Point);
+        fHead = new Font(Palette.BodyFamily, 10.5f, FontStyle.Bold, GraphicsUnit.Point);
+        fBody = new Font(Palette.BodyFamily, 9.5f, FontStyle.Regular, GraphicsUnit.Point);
+        fLead = new Font(Palette.BodyFamily, 10.25f, FontStyle.Regular, GraphicsUnit.Point);
+        fSmall = new Font(Palette.BodyFamily, 8.25f, FontStyle.Regular, GraphicsUnit.Point);
+        fMono = new Font(Palette.MonoFamily, 8.25f, FontStyle.Bold, GraphicsUnit.Point);
+        fChip = new Font(Palette.BodyFamily, 8.25f, FontStyle.Bold, GraphicsUnit.Point);
+        fNum = new Font(Palette.MonoFamily, 8.25f, FontStyle.Bold, GraphicsUnit.Point);
+        fKV = new Font(Palette.BodyFamily, 9.5f, FontStyle.Bold, GraphicsUnit.Point);
+    }
+
+    protected override void Dispose(bool disposing) {
+        if (disposing) {
+            Font[] fs = new Font[] { fHero, fCardTitle, fHead, fBody, fLead, fSmall, fMono, fChip, fNum, fKV };
+            foreach (Font f in fs) if (f != null) { try { f.Dispose(); } catch { } }
+        }
+        base.Dispose(disposing);
+    }
+
+    public void Relayout(int width) {
+        cards.Clear();
+        if (width < 360) width = 360;
+        int y = 4;
+        y = BuildHero(y, width);
+        y = BuildCapabilities(y, width);
+        y = BuildSteps(y, width);
+        y = BuildControls(y, width);
+        y = BuildSystem(y, width);
+        y = BuildLegal(y, width);
+        y = BuildDeveloper(y, width);
+        totalH = y + 6;
+        Size = new Size(width, totalH);
+        Invalidate();
+    }
+
+    CardOp NewCard(int y, int width, int style) {
+        CardOp c = new CardOp(); c.Style = style;
+        c.R = new RectangleF(6, y, width - 12, 10);
+        cards.Add(c);
+        return c;
+    }
+    void FitCard(CardOp c, int bottom) { c.R = new RectangleF(c.R.X, c.R.Y, c.R.Width, Math.Max(40f, bottom - c.R.Y)); }
+    static ShapeOp Ellipse(float x, float y, float s, Color fill) { ShapeOp o = new ShapeOp(); o.Kind = 1; o.R = new RectangleF(x, y, s, s); o.Fill = fill; return o; }
+    static ShapeOp Line(float x, float y, float w, Color fill) { ShapeOp o = new ShapeOp(); o.Kind = 2; o.R = new RectangleF(x, y, w, 1f); o.Fill = fill; return o; }
+
+    void AddCentered(CardOp c, int x, int y, int w, int h, string text, Font f, Color color) {
+        TextOp t = new TextOp(); t.R = new Rectangle(x, y, w, h); t.Text = text; t.Font = f; t.Color = color;
+        t.Flags = FSingle | TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter;
+        c.Texts.Add(t);
+    }
+    int AddSingle(CardOp c, int x, int y, int w, string text, Font f, Color color, TextFormatFlags align) {
+        Size sz = TextRenderer.MeasureText(text, f, new Size(4000, 400), FSingle);
+        TextOp t = new TextOp(); t.R = new Rectangle(x, y, w, sz.Height + 2); t.Text = text; t.Font = f; t.Color = color;
+        t.Flags = FSingle | align | TextFormatFlags.EndEllipsis;
+        c.Texts.Add(t);
+        return sz.Height;
+    }
+    int AddWrap(CardOp c, int x, int y, int w, string text, Font f, Color color) {
+        if (w < 40) w = 40;
+        Size sz = TextRenderer.MeasureText(text, f, new Size(w, 10000), FWrap);
+        TextOp t = new TextOp(); t.R = new Rectangle(x, y, w, sz.Height + 2); t.Text = text; t.Font = f; t.Color = color; t.Flags = FWrap;
+        c.Texts.Add(t);
+        return sz.Height;
+    }
+    int AddChips(CardOp c, int x, int y, int maxW, string[] items) {
+        int px = x, py = y, chipH = 27, gap = 7, bottom = y;
+        for (int i = 0; i < items.Length; i++) {
+            Size sz = TextRenderer.MeasureText(items[i], fChip, new Size(4000, 200), FSingle);
+            int wChip = sz.Width + 24;
+            if (px > x && px + wChip > x + maxW) { px = x; py += chipH + gap; }
+            ShapeOp o = new ShapeOp(); o.Kind = 0; o.R = new RectangleF(px, py, wChip, chipH); o.Radius = chipH / 2f; o.Fill = Color.FromArgb(30, 255, 142, 96); o.Border = Color.FromArgb(95, 255, 164, 124); o.BorderW = 1f;
+            c.Shapes.Add(o);
+            AddCentered(c, px, py, wChip, chipH, items[i], fChip, Palette.RustSoft);
+            bottom = py + chipH;
+            px += wChip + gap;
+        }
+        return bottom;
+    }
+    int AddSectionHead(CardOp c, int cx, int cy, int cw, string kicker, string title, string lead) {
+        c.Shapes.Add(Ellipse(cx, cy + 7, 6, Palette.Rust));
+        int kh = AddSingle(c, cx + 15, cy, cw - 15, kicker, fMono, Palette.RustLight, 0);
+        cy += kh + 8;
+        int th = AddSingle(c, cx, cy, cw, title, fCardTitle, Palette.Ink, 0);
+        cy += th + 6;
+        if (lead != null && lead.Length > 0) cy += AddWrap(c, cx, cy, cw, lead, fBody, Palette.Muted) + 16;
+        else cy += 6;
+        return cy;
+    }
+    int AddFeature(CardOp c, int cx, int cy, int cw, string num, string head, string desc, bool divider) {
+        int badge = 28, bh = 22;
+        ShapeOp b = new ShapeOp(); b.Kind = 0; b.R = new RectangleF(cx, cy, badge, bh); b.Radius = 11f; b.Fill = Color.FromArgb(28, 255, 142, 96); b.Border = Color.FromArgb(78, 255, 150, 105); b.BorderW = 1f;
+        c.Shapes.Add(b);
+        AddCentered(c, cx, cy, badge, bh, num, fNum, Palette.RustSoft);
+        int tx = cx + badge + 12, tw = cw - badge - 12;
+        Size hs = TextRenderer.MeasureText(head, fHead, new Size(4000, 200), FSingle);
+        int hy = cy + (bh - hs.Height) / 2;
+        AddSingle(c, tx, hy, tw, head, fHead, Palette.Ink, 0);
+        int dy = cy + bh + 5;
+        int dh = AddWrap(c, tx, dy, tw, desc, fBody, Palette.Muted);
+        int bottom = dy + dh;
+        if (divider) {
+            c.Shapes.Add(Line(tx, bottom + 8, tw, Color.FromArgb(24, 255, 230, 205)));
+            return bottom + 17;
+        }
+        return bottom;
+    }
+    int AddKV(CardOp c, int cx, int cy, int cw, string left, string right, bool divider) {
+        int lw = Math.Min(176, cw / 3), gap = 14;
+        int rx = cx + lw + gap, rw = cw - lw - gap;
+        int lh = AddWrap(c, cx, cy + 1, lw, left, fKV, Palette.RustSoft);
+        int rh = AddWrap(c, rx, cy, rw, right, fBody, Palette.Muted);
+        int bottom = cy + Math.Max(lh + 1, rh);
+        if (divider) {
+            c.Shapes.Add(Line(cx, bottom + 8, cw, Color.FromArgb(22, 255, 230, 205)));
+            return bottom + 17;
+        }
+        return bottom;
+    }
+    int AddBullet(CardOp c, int cx, int cy, int cw, string text) {
+        c.Shapes.Add(Ellipse(cx + 3, cy + 7, 4, Palette.Rust));
+        int h = AddWrap(c, cx + 18, cy, cw - 18, text, fBody, Palette.Muted);
+        return cy + h + 9;
+    }
+
+    int BuildHero(int y, int width) {
+        CardOp c = NewCard(y, width, 1);
+        int cx = 30, cw = width - 60, cy = y + 22;
+        c.Shapes.Add(Ellipse(cx, cy + 7, 6, Palette.Rust));
+        int kh = AddSingle(c, cx + 15, cy, cw - 15, "LABOPTI 1.0 · УТИЛИТА ДЛЯ WINDOWS", fMono, Palette.RustLight, 0);
+        cy += kh + 8;
+        int th = AddSingle(c, cx, cy, cw, "Твикер для Windows и Rust", fHero, Palette.Ink, 0);
+        cy += th + 4;
+        cy += AddWrap(c, cx, cy, cw, "Бесплатная утилита от RustLab: настраивает Windows и игру Rust, управляет автозагрузкой, удаляет программы и службы, создаёт точки восстановления и очищает временные файлы.", fLead, Palette.Muted) + 16;
+        cy = AddChips(c, cx, cy, cw, new string[] { "Windows 10 / 11", "Права администратора", ".NET Framework 4.x", "16 параметров", "Работает локально" }) + 14;
+        c.Shapes.Add(Line(cx, cy, cw, Color.FromArgb(24, 255, 230, 205)));
+        cy += 10;
+        int nh = AddSingle(c, cx, cy, cw, "Неофициальный проект RustLab · Не связан с Facepunch Studios", fSmall, Palette.Dim, 0);
+        cy += nh + 22;
+        FitCard(c, cy);
+        return (int)c.R.Bottom + 12;
+    }
+
+    int BuildCapabilities(int y, int width) {
+        CardOp c = NewCard(y, width, 0);
+        int cx = 30, cw = width - 60, cy = y + 22;
+        cy = AddSectionHead(c, cx, cy, cw, "01 / ВОЗМОЖНОСТИ", "Что умеет LabOpti", "Четыре вкладки и настройки — всё в одном окне. Твики применяются только по нажатию «Применить».");
+        string[][] rows = new string[][] {
+            new string[] { "01", "Настройки Windows · 8 параметров", "Телеметрия и службы DiagTrack, план питания «Высокая производительность», задержка меню, анимация окон, задержка автозагрузки, гибернация, реклама и советы Windows, показ расширений файлов." },
+            new string[] { "02", "Настройки игр · 8 параметров", "Планирование GPU (HAGS), MMCSS, приоритет активного окна, Game DVR, игровой режим Windows, оптимизация полного экрана, высокий приоритет RustClient.exe, мышь без ускорения." },
+            new string[] { "03", "Автозагрузка", "Программы из реестра (HKCU и HKLM, включая 32-битные ветки) и папок автозагрузки Windows. Записи реестра отключаются через StartupApproved, ярлыки переименовываются в *.disabled — изменения можно вернуть." },
+            new string[] { "04", "Удаление программ и служб", "Список установленных приложений и служб Windows. Отметьте ненужное и нажмите «Применить»: программы запустят свой деинсталлятор, службы будут остановлены и удалены. Действие необратимо." },
+            new string[] { "05", "Точки восстановления", "Меню → «Настройки»: создание контрольной точки перед изменениями и откат Windows к выбранной точке. При восстановлении ПК перезагрузится. Нужна включённая защита системы — иначе точка не создастся." },
+            new string[] { "06", "Очистка временных файлов", "Кнопка «Очистить временные файлы» удаляет содержимое %TEMP%, C:\\Windows\\Temp и C:\\Windows\\Prefetch." }
+        };
+        for (int i = 0; i < rows.Length; i++) cy = AddFeature(c, cx, cy, cw, rows[i][0], rows[i][1], rows[i][2], i < rows.Length - 1);
+        FitCard(c, cy + 22);
+        return (int)c.R.Bottom + 12;
+    }
+
+    int BuildSteps(int y, int width) {
+        CardOp c = NewCard(y, width, 0);
+        int cx = 30, cw = width - 60, cy = y + 22;
+        cy = AddSectionHead(c, cx, cy, cw, "02 / КАК ПОЛЬЗОВАТЬСЯ", "Пошаговая инструкция", "Порядок действий от запуска до применения изменений.");
+        string[][] rows = new string[][] {
+            new string[] { "1", "Запустите от имени администратора", "Без прав администратора LabOpti покажет уведомление и не станет менять систему." },
+            new string[] { "2", "Выберите нужную вкладку", "«Windows» и «Игры» — твики, «Автозагрузка» — программы при старте, «Удаление» — приложения и службы." },
+            new string[] { "3", "Отметьте параметры", "Включите нужные переключатели вручную или нажмите «Рекомендованные», чтобы отметить набор по умолчанию." },
+            new string[] { "4", "Нажмите «Применить»", "Кнопка показывает число ожидающих изменений. Часть параметров вступает в силу сразу, часть — после перезагрузки Windows или перезапуска Rust." },
+            new string[] { "5", "Отмените лишнее", "Выключите переключатель и снова нажмите «Применить». Удалённые программы и службы восстановить нельзя." },
+            new string[] { "6", "Создайте точку восстановления", "Меню в правом верхнем углу → «Настройки». Там же можно откатить Windows к сохранённой точке." }
+        };
+        for (int i = 0; i < rows.Length; i++) cy = AddFeature(c, cx, cy, cw, rows[i][0], rows[i][1], rows[i][2], i < rows.Length - 1);
+        FitCard(c, cy + 22);
+        return (int)c.R.Bottom + 12;
+    }
+
+    int BuildControls(int y, int width) {
+        CardOp c = NewCard(y, width, 0);
+        int cx = 30, cw = width - 60, cy = y + 22;
+        cy = AddSectionHead(c, cx, cy, cw, "03 / УПРАВЛЕНИЕ", "Меню, клавиши и подсказки", "Все команды собраны в кнопке меню в правом верхнем углу окна.");
+        string[][] rows = new string[][] {
+            new string[] { "Меню", "«Настройки» — точки восстановления Windows. «Мой Discord-сервер» — сообщество RustLab. «Сайт RustLab» — сайт и браузерные инструменты. «О программе» — эта страница. «Выход» — закрыть LabOpti." },
+            new string[] { "Esc", "Закрывает открытое меню, окно настроек и страницу «О программе»." },
+            new string[] { "Колесо мыши", "Прокручивает списки параметров, автозагрузки, программ и эту страницу." },
+            new string[] { "Клавиатура", "На странице «О программе»: ↑ ↓ — построчно, Page Up / Page Down — по экрану, Home / End — в начало и конец." },
+            new string[] { "Кнопка «Применить»", "Число в надписи «Применить · N» показывает, сколько изменений ещё не применено. Пока N больше нуля, кнопка пульсирует." },
+            new string[] { "Строка состояния", "Внизу окна показывает последнее действие и подсказки. Важные сообщения появляются всплывающей плашкой." },
+            new string[] { "Права администратора", "Если их нет, LabOpti покажет уведомление и не станет менять систему." }
+        };
+        for (int i = 0; i < rows.Length; i++) cy = AddKV(c, cx, cy, cw, rows[i][0], rows[i][1], i < rows.Length - 1);
+        FitCard(c, cy + 22);
+        return (int)c.R.Bottom + 12;
+    }
+
+    int BuildSystem(int y, int width) {
+        CardOp c = NewCard(y, width, 0);
+        int cx = 30, cw = width - 60, cy = y + 22;
+        cy = AddSectionHead(c, cx, cy, cw, "04 / СИСТЕМА", "Требования, установка и данные", "LabOpti — один исполняемый файл, который не требует других программ.");
+        string[][] rows = new string[][] {
+            new string[] { "Операционная система", "Windows 10 или Windows 11 (64-бит)." },
+            new string[] { "Права", "Администратор Windows — для применения изменений. Без прав программа открывается, но только для просмотра." },
+            new string[] { "Платформа", ".NET Framework 4.x — встроен в Windows 10 и 11." },
+            new string[] { "Установка", "LabOpti-Setup.exe копирует программу в C:\\Program Files\\LabOpti, создаёт ярлык в меню «Пуск» и (по желанию) на рабочем столе, добавляет запись в «Удаление программ». Установщику нужны права администратора и принятие EULA." },
+            new string[] { "Удаление", "Через «Параметры → Приложения» или панель «Удаление программ». Установщик удалит файлы, ярлыки и запись о программе." },
+            new string[] { "Ваши данные", "Список применённых твиков хранится в %AppData%\\LabOpti\\state.txt. Аккаунт не нужен, телеметрия не собирается, сетевые запросы программа не выполняет." },
+            new string[] { "Размер", "LabOpti.exe — около 138 КБ, установщик — около 156 КБ." }
+        };
+        for (int i = 0; i < rows.Length; i++) cy = AddKV(c, cx, cy, cw, rows[i][0], rows[i][1], i < rows.Length - 1);
+        FitCard(c, cy + 22);
+        return (int)c.R.Bottom + 12;
+    }
+
+    int BuildLegal(int y, int width) {
+        CardOp c = NewCard(y, width, 2);
+        int cx = 30, cw = width - 60, cy = y + 22;
+        cy = AddSectionHead(c, cx, cy, cw, "05 / ЛИЦЕНЗИЯ И ПРЕДУПРЕЖДЕНИЯ", "Правовая информация", "LabOpti распространяется бесплатно по лицензионному соглашению (EULA). Устанавливая или запуская программу, вы принимаете его условия и политику конфиденциальности.");
+        string[] bullets = new string[] {
+            "Программа предоставляется «как есть», без гарантий отсутствия сбоев, совместимости с конкретным оборудованием и ПО.",
+            "LabOpti изменяет реестр, службы Windows и системные параметры. Ответственность за последствия несёт пользователь — создавайте точку восстановления перед первым запуском.",
+            "Автор не отвечает за потерю данных или прибыли, сбои системы, снижение производительности и невозможность запуска других приложений.",
+            "Программа предназначена для личного некоммерческого использования. Запрещены продажа и перепродажа, изменение и декомпиляция — кроме случаев, прямо разрешённых законом.",
+            "Rust — товарный знак Facepunch Studios. Windows — товарный знак Microsoft Corporation. RustLab — неофициальный проект, не связанный с Facepunch Studios и Microsoft.",
+            "Полные тексты лицензионного соглашения и политики конфиденциальности опубликованы на сайте RustLab — кнопки «Лицензия (EULA)» и «Конфиденциальность» внизу окна."
+        };
+        for (int i = 0; i < bullets.Length; i++) cy = AddBullet(c, cx, cy, cw, bullets[i]);
+        FitCard(c, cy + 13);
+        return (int)c.R.Bottom + 12;
+    }
+
+    int BuildDeveloper(int y, int width) {
+        CardOp c = NewCard(y, width, 1);
+        int cx = 30, cw = width - 60, cy = y + 22;
+        cy = AddSectionHead(c, cx, cy, cw, "06 / РАЗРАБОТЧИК", "RustLab", "LabOpti — часть проекта RustLab: утилиты для Windows и Rust, браузерные инструменты и сообщество игроков.");
+        string[][] rows = new string[][] {
+            new string[] { "Проект", "RustLab — неофициальный сайт и набор инструментов для игроков в Rust: LabOpti и браузерные инструменты." },
+            new string[] { "Сайт", "rustlab.com · страница проекта: https://gagagus2281.github.io/rustlab/" },
+            new string[] { "Email", "rustlab.com@mail.ru" },
+            new string[] { "Discord", "https://discord.com/invite/qjAJckRta" },
+            new string[] { "Версия", "LabOpti 1.0 — первый публичный выпуск. © 2026 RustLab." }
+        };
+        for (int i = 0; i < rows.Length; i++) cy = AddKV(c, cx, cy, cw, rows[i][0], rows[i][1], i < rows.Length - 1);
+        FitCard(c, cy + 22);
+        return (int)c.R.Bottom + 12;
+    }
+
+    protected override void OnPaintBackground(PaintEventArgs e) { Theme.PaintBg(this, e.Graphics); }
+    protected override void OnPaint(PaintEventArgs e) {
+        Graphics g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
+        Rectangle clip = e.ClipRectangle;
+        for (int i = 0; i < cards.Count; i++) {
+            CardOp c = cards[i];
+            if (c.R.Bottom < clip.Top - 2 || c.R.Top > clip.Bottom + 2) continue;
+            DrawCard(g, c);
+        }
+    }
+    void DrawShape(Graphics g, ShapeOp s) {
+        if (s.Kind == 1) { using (SolidBrush b = new SolidBrush(s.Fill)) g.FillEllipse(b, s.R); return; }
+        if (s.Kind == 2) { using (SolidBrush b = new SolidBrush(s.Fill)) g.FillRectangle(b, s.R); return; }
+        using (GraphicsPath p = Palette.Round(s.R, s.Radius)) {
+            using (SolidBrush b = new SolidBrush(s.Fill)) g.FillPath(b, p);
+            if (s.Border.A > 0) using (Pen pn = new Pen(s.Border, s.BorderW > 0 ? s.BorderW : 1f)) g.DrawPath(pn, p);
+        }
+    }
+    void DrawCard(Graphics g, CardOp c) {
+        RectangleF r = c.R;
+        Color top, bot, border;
+        if (c.Style == 1) { top = Color.FromArgb(255, 44, 33, 26); bot = Color.FromArgb(255, 28, 23, 20); border = Color.FromArgb(150, 164, 103, 72); }
+        else if (c.Style == 2) { top = Color.FromArgb(255, 37, 30, 25); bot = Color.FromArgb(255, 26, 22, 19); border = Color.FromArgb(135, 150, 98, 68); }
+        else { top = Color.FromArgb(255, 32, 28, 24); bot = Color.FromArgb(255, 24, 21, 18); border = Color.FromArgb(105, 105, 86, 72); }
+        using (GraphicsPath p = Palette.Round(r, 15)) {
+            using (LinearGradientBrush b = new LinearGradientBrush(new RectangleF(r.X, r.Y - 1, r.Width, r.Height + 2), top, bot, 90f)) g.FillPath(b, p);
+            using (LinearGradientBrush sheen = new LinearGradientBrush(new RectangleF(r.X, r.Y, r.Width, Math.Max(1f, r.Height / 2f)), Color.FromArgb(16, 255, 230, 205), Color.FromArgb(0, 255, 230, 205), 90f)) {
+                GraphicsState st = g.Save(); g.SetClip(p, CombineMode.Intersect); g.FillRectangle(sheen, r.X, r.Y, r.Width, r.Height / 2f + 1); g.Restore(st);
+            }
+            using (Pen pn = new Pen(border, 1.1f)) g.DrawPath(pn, p);
+        }
+        for (int i = 0; i < c.Shapes.Count; i++) DrawShape(g, c.Shapes[i]);
+        for (int i = 0; i < c.Texts.Count; i++) {
+            TextOp t = c.Texts[i];
+            TextRenderer.DrawText(g, t.Text, t.Font, t.R, t.Color, t.Flags);
+        }
+    }
+}
 
 // Окно настроек: создание точки восстановления и список точек с кнопкой «Восстановить».
 class SettingsForm : Form {
