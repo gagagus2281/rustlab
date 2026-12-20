@@ -421,6 +421,7 @@ img, svg { display: block; }
   .product-deck { min-height: clamp(24rem, 66vw, 31rem); }
   .mode-panel li { font-size: .8rem; }
   .tool-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .tool-grid-bold { grid-template-columns: repeat(2, minmax(0,1fr)); }
 }
 @media (max-width: 36rem) {
   .header-inner { grid-template-columns: minmax(0,1fr) auto; gap: .22rem .55rem; padding-top: .56rem; }
