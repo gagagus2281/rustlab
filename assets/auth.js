@@ -1,162 +1,80 @@
-// Supabase Authentication with Email/Password and Google Sign-In
-// No GitHub login. Requires SUPABASE_URL and SUPABASE_KEY in config.
+// Supabase Auth: Email/Password + Google (no GitHub)
+// Setup: add to account.html and tools.html in <head>
+// <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+// <script src="assets/auth.js" defer></script>
 
-const SUPABASE_URL = process.env.SUPABASE_URL || localStorage.getItem('supabase_url') || '';
-const SUPABASE_KEY = process.env.SUPABASE_KEY || localStorage.getItem('supabase_key') || '';
-
-class RustLabAuth {
-  constructor() {
-    this.user = null;
-    this.session = null;
-    this.authStateCallbacks = [];
-    this.init();
-  }
-
-  async init() {
-    // Load session from localStorage
-    const session = localStorage.getItem('rustlab_session');
-    if (session) {
-      try {
-        this.session = JSON.parse(session);
-        this.user = this.session.user;
-        this.notifyStateChange();
-      } catch (e) {
-        console.warn('Invalid session data');
-        localStorage.removeItem('rustlab_session');
-      }
+let supabaseClient = null;
+const rustlabAuth = {
+  user: null,
+  session: null,
+  listeners: [],
+  
+  async init(supabaseUrl, supabaseKey) {
+    if (!supabaseUrl || !supabaseKey) return false;
+    const { createClient } = window.supabase;
+    supabaseClient = createClient(supabaseUrl, supabaseKey);
+    
+    // Restore session on page load
+    const { data } = await supabaseClient.auth.getSession();
+    if (data?.session) {
+      this.session = data.session;
+      this.user = data.session.user;
+      this.notify();
     }
-  }
-
-  isEnabled() {
-    return !!(SUPABASE_URL && SUPABASE_KEY);
-  }
-
+    
+    // Listen to auth changes
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+      this.session = session;
+      this.user = session?.user || null;
+      this.notify();
+    });
+    
+    return true;
+  },
+  
   async signUpWithEmail(email, password) {
-    if (!this.isEnabled()) throw new Error('Auth not configured');
-    
-    const response = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'apikey': SUPABASE_KEY,
-      },
-      body: JSON.stringify({ email, password }),
-    });
-
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error_description || 'Sign up failed');
-    }
-
-    const data = await response.json();
-    this.session = data;
-    this.user = data.user;
-    localStorage.setItem('rustlab_session', JSON.stringify(this.session));
-    this.notifyStateChange();
-    return { user: this.user, session: this.session };
-  }
-
+    if (!supabaseClient) throw new Error('Auth not initialized');
+    const { data, error } = await supabaseClient.auth.signUp({ email, password });
+    if (error) throw new Error(error.message);
+    return data;
+  },
+  
   async signInWithEmail(email, password) {
-    if (!this.isEnabled()) throw new Error('Auth not configured');
-
-    const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'apikey': SUPABASE_KEY,
-      },
-      body: JSON.stringify({ email, password }),
-    });
-
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error_description || 'Sign in failed');
-    }
-
-    const data = await response.json();
-    this.session = data;
-    this.user = data.user;
-    localStorage.setItem('rustlab_session', JSON.stringify(this.session));
-    this.notifyStateChange();
-    return { user: this.user, session: this.session };
-  }
-
+    if (!supabaseClient) throw new Error('Auth not initialized');
+    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+    if (error) throw new Error(error.message);
+    return data;
+  },
+  
   async signInWithGoogle() {
-    if (!this.isEnabled()) throw new Error('Auth not configured');
-
-    // Supabase OAuth URL for Google login
-    const redirectUrl = `${window.location.origin}/auth-callback`;
-    const oauthUrl = `${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectUrl)}&scopes=openid%20profile%20email`;
-    
-    window.location.href = oauthUrl;
-  }
-
-  async handleAuthCallback() {
-    // Extract session from URL hash after OAuth redirect
-    const hash = window.location.hash;
-    if (!hash) return;
-
-    const params = new URLSearchParams(hash.substring(1));
-    const accessToken = params.get('access_token');
-    const refreshToken = params.get('refresh_token');
-    const expiresIn = params.get('expires_in');
-
-    if (accessToken) {
-      this.session = {
-        access_token: accessToken,
-        refresh_token: refreshToken,
-        expires_in: parseInt(expiresIn),
-      };
-      localStorage.setItem('rustlab_session', JSON.stringify(this.session));
-      
-      // Fetch user info
-      const userResponse = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-        headers: {
-          'Authorization': `Bearer ${accessToken}`,
-          'apikey': SUPABASE_KEY,
-        },
-      });
-
-      if (userResponse.ok) {
-        this.user = await userResponse.json();
-        this.notifyStateChange();
-      }
-
-      // Clear hash from URL
-      window.history.replaceState({}, document.title, window.location.pathname);
-    }
-  }
-
+    if (!supabaseClient) throw new Error('Auth not initialized');
+    const { error } = await supabaseClient.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: `${window.location.origin}/account.html` }
+    });
+    if (error) throw new Error(error.message);
+  },
+  
   async signOut() {
-    this.user = null;
-    this.session = null;
-    localStorage.removeItem('rustlab_session');
-    this.notifyStateChange();
-  }
-
-  onAuthStateChange(callback) {
-    this.authStateCallbacks.push(callback);
-    // Immediately call with current state
-    callback(this.user, this.session);
-  }
-
-  notifyStateChange() {
-    this.authStateCallbacks.forEach(cb => cb(this.user, this.session));
-  }
-
+    if (!supabaseClient) return;
+    const { error } = await supabaseClient.auth.signOut();
+    if (error) console.error(error);
+  },
+  
+  isEnabled() {
+    return !!supabaseClient;
+  },
+  
   getCurrentUser() {
     return this.user;
+  },
+  
+  onAuthStateChange(callback) {
+    this.listeners.push(callback);
+    callback(this.user, this.session);
+  },
+  
+  notify() {
+    this.listeners.forEach(cb => cb(this.user, this.session));
   }
-
-  getCurrentSession() {
-    return this.session;
-  }
-}
-
-// Singleton instance
-const rustlabAuth = new RustLabAuth();
-
-// Handle auth callback on page load
-if (window.location.pathname.includes('auth-callback')) {
-  rustlabAuth.handleAuthCallback();
-}
+};
