@@ -1,0 +1,63 @@
+name: Build and validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-site:
+    name: Validate static site
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Check local links and required files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f index.html
+          test -f tools.html
+          test -f eula.html
+          test -f privacy.html
+          test -f legal.html
+          test -f downloads/LabOpti-Setup.exe
+          ! grep -RInE 'href="[^"]+\.md"|YOUR_SUPABASE_(URL|ANON_KEY)' --include='*.html' .
+          ! grep -RInE 'fonts\.googleapis|fonts\.gstatic|@import[^;]*(googleapis|gstatic)' --include='*.html' --include='*.css' .
+      - name: Validate HTML structure
+        uses: Cyb3r-Jak3/html5validator@v1.1
+        with:
+          root: .
+          css: true
+          blacklist: assets,labopti
+
+  build-windows:
+    name: Build LabOpti installer
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build LabOpti
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+          if (-not (Test-Path $csc)) { throw "csc.exe not found" }
+          Push-Location labopti
+          & $csc /target:winexe /out:LabOpti.exe /win32manifest:app-user.manifest LabOpti.cs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $csc /target:winexe /out:Setup.exe /win32manifest:app.manifest /resource:LabOpti.exe,LabOpti.exe Setup.cs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Pop-Location
+          Copy-Item labopti\Setup.exe downloads\LabOpti-Setup.exe -Force
+          if (-not (Test-Path downloads\LabOpti-Setup.exe)) { throw "Installer was not produced" }
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LabOpti-Setup
+          path: downloads/LabOpti-Setup.exe
