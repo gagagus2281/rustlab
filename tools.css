@@ -134,6 +134,7 @@
 .tool-button:hover:not(:disabled) { border-color: var(--tool-muted); background: #27342d; }
 .tools-shell .tool-primary { border-color: var(--tool-accent); background: var(--tool-accent); color: #171713; }
 .tools-shell .tool-primary:hover:not(:disabled) { background: #ffa287; border-color: #ffa287; }
+.tool-login svg { width: 1.05rem; height: 1.05rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .tool-quiet { background: transparent; }
 .tool-help, .tool-error { margin: .72rem 0 0; font-size: .88rem; color: var(--tool-muted); overflow-wrap: anywhere; }
 .tool-error { color: var(--tool-accent-soft); }
@@ -220,7 +221,8 @@
   .tool-hero { grid-template-columns: minmax(0,1fr); }
   .tool-hero-decoration { display: none; }
   .tool-top-inner { min-height: 4rem; gap: .5rem; }
-  .tool-top-links { gap: .65rem; }
+  .tool-top-links { display: none; }
+  .tool-top-actions { gap: .5rem; margin-left: auto; }
   .tool-top-cta { display: none; }
   .tool-switcher { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tool-split { grid-template-columns: 1fr; }
@@ -228,7 +230,7 @@
 }
 @media (max-width: 28rem) {
   .tool-wrap { width: min(100% - 1.5rem, 76rem); }
-  .tool-top-links a[aria-current] { display: none; }
+  .tool-language { display: none; }
   .tool-hero h1 { font-size: clamp(1.8rem, 9.4vw, 2.7rem); }
   .tool-switcher { gap: .35rem; padding: .35rem; }
   .tool-switcher a { padding-inline: .45rem; font-size: .85rem; }

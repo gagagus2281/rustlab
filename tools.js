@@ -37,7 +37,7 @@
   const COPY = {
     ru: {
       skip: 'К инструментам', siteNav: 'Меню сайта', home: 'Главная', tools: 'Инструменты', language: 'Язык',
-      download: 'Скачать LabOpti', kicker: 'RUSTLAB / ПОЛЕВОЙ НАБОР', headline: 'Инструменты для Rust',
+      download: 'Скачать LabOpti', login: 'Войти', kicker: 'RUSTLAB / ПОЛЕВОЙ НАБОР', headline: 'Инструменты для Rust',
       lede: 'Проверь профиль, сравни расход серы, подбери клоны или найди код камеры. Всё в одном месте, без аккаунта RustLab.',
       toolsNav: 'Инструменты RustLab', players: 'Игроки', raid: 'Рейд-калькулятор', breed: 'Скрещивание', cameras: 'Коды камер',
       playerTag: '01 / STEAM', playerTitle: 'Профиль игрока', playerIntro: 'Вставь SteamID64 или числовую ссылку Steam. Дадим прямые ссылки на публичные профили и сервисы поиска.',
@@ -77,7 +77,7 @@
     },
     en: {
       skip: 'Skip to tools', siteNav: 'Site menu', home: 'Home', tools: 'Tools', language: 'Language',
-      download: 'Download LabOpti', kicker: 'RUSTLAB / FIELD KIT', headline: 'Tools for Rust',
+      download: 'Download LabOpti', login: 'Sign in', kicker: 'RUSTLAB / FIELD KIT', headline: 'Tools for Rust',
       lede: 'Look up a profile, compare sulfur costs, plan a cross, or find a camera code. All in one place, no RustLab account required.',
       toolsNav: 'RustLab tools', players: 'Players', raid: 'Raid calculator', breed: 'Crossbreeding', cameras: 'Camera codes',
       playerTag: '01 / STEAM', playerTitle: 'Player lookup', playerIntro: 'Paste a SteamID64 or a numeric Steam profile link to get direct links to public profiles and lookup services.',
