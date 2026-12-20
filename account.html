@@ -11,6 +11,8 @@
   <link rel="stylesheet" href="auth.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
   <script src="assets/auth.js" defer></script>
+  <script src="assets/supabase-config.js" defer></script>
+  <script src="assets/header-auth.js" defer></script>
 </head>
 <body>
   <svg class="icon-bank" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -116,9 +118,6 @@
     </div>
   </footer>
   <script>
-    // Supabase config: public URL and anon key only. Replace the placeholders after creating the project.
-    window.RUSTLAB_SUPABASE = { url: 'https://labrnilckoddmqxfrdxq.supabase.co', key: 'sb_publishable_VR0Sv5K5Oaexl4toYDwG1g_syMtdxl3' };
-
     const $ = (id) => document.getElementById(id);
     const show = (el, on) => { el.hidden = !on; };
 
