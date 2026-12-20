@@ -30,7 +30,7 @@ jobs:
           ! grep -RInE 'href="[^"]+\.md"|YOUR_SUPABASE_(URL|ANON_KEY)' --include='*.html' .
           ! grep -RInE 'fonts\.googleapis|fonts\.gstatic|@import[^;]*(googleapis|gstatic)' --include='*.html' --include='*.css' .
       - name: Validate HTML structure
-        uses: Cyb3r-Jak3/html5validator@v1.1
+        uses: Cyb3r-Jak3/html5validator@v1.1.5
         with:
           root: .
           css: true
