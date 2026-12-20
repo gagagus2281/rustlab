@@ -500,6 +500,9 @@ img, svg { display: block; }
   .tool-card p { font-size: .79rem; }
   .tool-card-top { margin-bottom: .61rem; }
 }
+@media (max-width: 24rem) {
+  .site-header .brand > span { display: none; }
+}
 @media (max-width: 22rem) {
   .top-nav a { padding-inline: .35rem; }
   .mode-tabs label .icon { display: none; }
