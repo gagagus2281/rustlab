@@ -98,6 +98,9 @@ img, svg { display: block; }
   background: #ffca9a0c;
 }
 .header-action:hover { border-color: var(--rust-light); color: var(--rust-light); }
+.top-nav a.nav-auth { border: 1px solid #936f5370; color: var(--ink); background: #ffca9a0c; }
+.top-nav a.nav-auth:hover { border-color: var(--rust-light); color: var(--rust-light); background: #ffd4ba11; }
+.top-nav a.nav-auth[aria-current="page"] { border-color: var(--rust); color: var(--rust-light); }
 
 .v2-hero {
   display: grid;

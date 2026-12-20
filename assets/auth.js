@@ -1,6 +1,6 @@
 // Supabase Auth: Email/Password + Google (no GitHub)
 // Setup: add to account.html and tools.html in <head>
-// <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+// <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
 // <script src="assets/auth.js" defer></script>
 
 let supabaseClient = null;
@@ -34,7 +34,11 @@ const rustlabAuth = {
   
   async signUpWithEmail(email, password) {
     if (!supabaseClient) throw new Error('Auth not initialized');
-    const { data, error } = await supabaseClient.auth.signUp({ email, password });
+    const { data, error } = await supabaseClient.auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: `${window.location.origin}${window.location.pathname}` }
+    });
     if (error) throw new Error(error.message);
     return data;
   },
