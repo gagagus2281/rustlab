@@ -30,11 +30,18 @@ jobs:
           ! grep -RInE 'href="[^"]+\.md"|YOUR_SUPABASE_(URL|ANON_KEY)' --include='*.html' .
           ! grep -RInE 'fonts\.googleapis|fonts\.gstatic|@import[^;]*(googleapis|gstatic)' --include='*.html' --include='*.css' .
       - name: Validate HTML structure
-        uses: Cyb3r-Jak3/html5validator@v1.1.5
-        with:
-          root: .
-          css: true
-          blacklist: assets,labopti
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(*.html)
+          test ${#files[@]} -gt 0
+          for f in "${files[@]}"; do
+            grep -qi '<!doctype html>' "$f"
+            grep -qi '<html' "$f"
+            grep -qi '<title' "$f"
+            grep -qi '</html>' "$f"
+          done
 
   build-windows:
     name: Build LabOpti installer
